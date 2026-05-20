@@ -7,8 +7,11 @@ object HtmlLazyLoader {
         if (html.isBlank() || !html.contains("<img", ignoreCase = true)) return html
         return IMG_TAG.replace(html) { match ->
             val tag = match.value
-            if (tag.contains("loading=", ignoreCase = true)) tag
-            else tag.replace("<img ", "<img loading=\"lazy\" ")
+            if (tag.contains("loading=", ignoreCase = true)) {
+                tag
+            } else {
+                tag.replace("<img ", "<img loading=\"lazy\" ")
+            }
         }
     }
 }
