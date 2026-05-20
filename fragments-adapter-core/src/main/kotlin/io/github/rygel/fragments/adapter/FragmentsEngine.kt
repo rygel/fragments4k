@@ -148,7 +148,11 @@ class FragmentsEngine(
         return blogEngine.getPostWithRelationships(year, month, validatedSlug.value)
     }
 
-    suspend fun getRelatedPostsFragment(year: String, month: String, slug: String): String? {
+    suspend fun getRelatedPostsFragment(
+        year: String,
+        month: String,
+        slug: String,
+    ): String? {
         val post = blogEngine.getPost(year, month, slug) ?: return null
         val allPosts = blogEngine.getAllPosts()
         val fragmentVm =
