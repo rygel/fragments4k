@@ -38,14 +38,11 @@ class InMemoryFragmentRepository : FragmentRepository {
 
     override suspend fun reload() {}
 
-    override suspend fun getByStatus(status: FragmentStatus): List<Fragment> =
-        fragments.filter { it.status == status }
+    override suspend fun getByStatus(status: FragmentStatus): List<Fragment> = fragments.filter { it.status == status }
 
-    override suspend fun getByAuthor(authorId: String): List<Fragment> =
-        fragments.filter { it.author == authorId || it.authorIds.contains(authorId) }
+    override suspend fun getByAuthor(authorId: String): List<Fragment> = fragments.filter { it.author == authorId || it.authorIds.contains(authorId) }
 
-    override suspend fun getByAuthors(authorIds: List<String>): List<Fragment> =
-        fragments.filter { fragment -> authorIds.any { fragment.author == it || fragment.authorIds.contains(it) } }
+    override suspend fun getByAuthors(authorIds: List<String>): List<Fragment> = fragments.filter { fragment -> authorIds.any { fragment.author == it || fragment.authorIds.contains(it) } }
 
     override suspend fun updateFragmentStatus(
         slug: String,
@@ -64,29 +61,25 @@ class InMemoryFragmentRepository : FragmentRepository {
         force: Boolean,
         changedBy: String?,
         reason: String?,
-    ): List<Result<Fragment>> =
-        slugs.map { updateFragmentStatus(it, status, force, changedBy, reason) }
+    ): List<Result<Fragment>> = slugs.map { updateFragmentStatus(it, status, force, changedBy, reason) }
 
     override suspend fun publishMultiple(
         slugs: List<String>,
         changedBy: String?,
         reason: String?,
-    ): List<Result<Fragment>> =
-        slugs.map { updateFragmentStatus(it, FragmentStatus.PUBLISHED, false, changedBy, reason) }
+    ): List<Result<Fragment>> = slugs.map { updateFragmentStatus(it, FragmentStatus.PUBLISHED, false, changedBy, reason) }
 
     override suspend fun unpublishMultiple(
         slugs: List<String>,
         changedBy: String?,
         reason: String?,
-    ): List<Result<Fragment>> =
-        slugs.map { updateFragmentStatus(it, FragmentStatus.DRAFT, false, changedBy, reason) }
+    ): List<Result<Fragment>> = slugs.map { updateFragmentStatus(it, FragmentStatus.DRAFT, false, changedBy, reason) }
 
     override suspend fun archiveMultiple(
         slugs: List<String>,
         changedBy: String?,
         reason: String?,
-    ): List<Result<Fragment>> =
-        slugs.map { updateFragmentStatus(it, FragmentStatus.ARCHIVED, false, changedBy, reason) }
+    ): List<Result<Fragment>> = slugs.map { updateFragmentStatus(it, FragmentStatus.ARCHIVED, false, changedBy, reason) }
 
     override suspend fun getScheduledFragmentsDueForPublication(threshold: LocalDateTime): List<Fragment> = emptyList()
 
