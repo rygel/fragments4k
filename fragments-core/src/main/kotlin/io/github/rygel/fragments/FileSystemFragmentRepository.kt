@@ -169,7 +169,7 @@ class FileSystemFragmentRepository(
             val file = getFragmentFile(slug)
             if (file == null || !file.exists()) {
                 logger.warn("Fragment file not found for slug: $slug")
-                return@withContext Result.failure(IllegalArgumentException("Fragment not found: $slug"))
+                return@withContext Result.failure(FragmentError.NotFound(slug))
             }
 
             val currentFragment = parseFragmentFile(file)
@@ -180,10 +180,10 @@ class FileSystemFragmentRepository(
                         .joinToString(", ") { it.name.lowercase() }
                 logger.warn("Invalid status transition for '{}': {} -> {}", slug, currentFragment.status, status)
                 return@withContext Result.failure(
-                    IllegalStateException(
-                        "Cannot transition '$slug' from ${currentFragment.status} to $status. " +
-                            "Valid transitions from ${currentFragment.status}: [$valid]. " +
-                            "Pass force=true to bypass this check.",
+                    FragmentError.InvalidTransition(
+                        from = currentFragment.status,
+                        to = status,
+                        slug = slug,
                     ),
                 )
             }
@@ -216,7 +216,7 @@ class FileSystemFragmentRepository(
                 Result.success(updatedFragment)
             } catch (e: IOException) {
                 logger.error("Failed to update fragment status: $slug", e)
-                Result.failure(IOException("Failed to update status of fragment '$slug' to $status: ${e.message}", e))
+                Result.failure(FragmentError.IoError("Failed to update status of fragment '$slug' to $status: ${e.message}", e))
             }
         }
     }
@@ -450,7 +450,7 @@ class FileSystemFragmentRepository(
                     Result.success(updatedFragment)
                 } catch (e: IOException) {
                     logger.error("Failed to schedule fragment: $slug", e)
-                    Result.failure(IOException("Failed to schedule fragment '$slug' for $publishDate: ${e.message}", e))
+                    Result.failure(FragmentError.IoError("Failed to schedule fragment '$slug' for $publishDate: ${e.message}", e))
                 }
             }
         }
@@ -605,14 +605,14 @@ class FileSystemFragmentRepository(
         withContext(Dispatchers.IO) {
             val fragment = getBySlug(slug)
             if (fragment == null) {
-                return@withContext Result.failure(IllegalArgumentException("Fragment not found: $slug"))
+                return@withContext Result.failure(FragmentError.NotFound(slug))
             }
             try {
                 val revision = revisionRepository.saveRevision(fragment, changedBy, reason)
                 Result.success(revision)
             } catch (e: IOException) {
                 logger.error("Failed to create revision for fragment: $slug", e)
-                Result.failure(IOException("Failed to create revision for fragment '$slug': ${e.message}", e))
+                Result.failure(FragmentError.IoError("Failed to create revision for fragment '$slug': ${e.message}", e))
             }
         }
 
@@ -630,15 +630,15 @@ class FileSystemFragmentRepository(
         withContext(Dispatchers.IO) {
             val fragment = getBySlug(slug)
             if (fragment == null) {
-                return@withContext Result.failure(IllegalArgumentException("Fragment not found: $slug"))
+                return@withContext Result.failure(FragmentError.NotFound(slug))
             }
 
             val revertedFragment = revisionRepository.revertToRevision(slug, revisionId, changedBy, reason)
             if (revertedFragment.isFailure) {
-                return@withContext Result.failure(
-                    revertedFragment.exceptionOrNull()
-                        ?: IllegalStateException("Revert failed for '$slug' to revision $revisionId"),
-                )
+                val cause = revertedFragment.exceptionOrNull()
+                    return@withContext Result.failure(
+                        FragmentError.IoError("Revert produced null result for '$slug' revision $revisionId", IOException("Revert returned null")),
+                    )
             }
 
             val result =
@@ -648,7 +648,7 @@ class FileSystemFragmentRepository(
                     )
             try {
                 val file =
-                    getFragmentFile(slug) ?: return@withContext Result.failure(IllegalArgumentException("Fragment file not found: $slug"))
+                    getFragmentFile(slug) ?: return@withContext Result.failure(FragmentError.NotFound(slug))
 
                 val content = file.readText()
                 val parsed = parser.parse(content)
@@ -671,7 +671,7 @@ class FileSystemFragmentRepository(
                 Result.success(updatedFragment)
             } catch (e: IOException) {
                 logger.error("Failed to revert fragment: $slug", e)
-                Result.failure(IOException("Failed to write reverted fragment '$slug' (revision $revisionId): ${e.message}", e))
+                Result.failure(FragmentError.IoError("Failed to write reverted fragment '$slug' (revision $revisionId): ${e.message}", e))
             }
         }
 }
