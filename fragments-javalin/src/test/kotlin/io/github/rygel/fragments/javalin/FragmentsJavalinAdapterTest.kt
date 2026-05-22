@@ -1,11 +1,11 @@
 package io.github.rygel.fragments.javalin
 
 import io.github.rygel.fragments.adapter.FragmentsEngine
-import io.github.rygel.fragments.test.InMemoryFragmentRepository
-import io.github.rygel.fragments.test.createTestFragment
 import io.github.rygel.fragments.blog.BlogEngine
 import io.github.rygel.fragments.lucene.LuceneSearchEngine
 import io.github.rygel.fragments.static.StaticPageEngine
+import io.github.rygel.fragments.test.InMemoryFragmentRepository
+import io.github.rygel.fragments.test.createTestFragment
 import io.javalin.Javalin
 import io.javalin.testtools.JavalinTest
 import kotlinx.coroutines.runBlocking

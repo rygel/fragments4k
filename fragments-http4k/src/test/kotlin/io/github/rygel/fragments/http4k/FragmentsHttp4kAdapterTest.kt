@@ -1,11 +1,11 @@
 package io.github.rygel.fragments.http4k
 
 import io.github.rygel.fragments.adapter.FragmentsEngine
-import io.github.rygel.fragments.test.InMemoryFragmentRepository
-import io.github.rygel.fragments.test.createTestFragment
 import io.github.rygel.fragments.blog.BlogEngine
 import io.github.rygel.fragments.lucene.LuceneSearchEngine
 import io.github.rygel.fragments.static.StaticPageEngine
+import io.github.rygel.fragments.test.InMemoryFragmentRepository
+import io.github.rygel.fragments.test.createTestFragment
 import kotlinx.coroutines.runBlocking
 import org.http4k.core.HttpHandler
 import org.http4k.core.Method
@@ -27,32 +27,33 @@ class FragmentsHttp4kAdapterTest {
     private lateinit var handler: HttpHandler
 
     @BeforeEach
-    fun setup() = runBlocking {
-        repo = InMemoryFragmentRepository()
-        val staticEngine = StaticPageEngine(repo)
-        val blogEngine = BlogEngine(repo)
-        val renderer = StubTemplateRenderer()
-        val tempIndexPath = Files.createTempDirectory("lucene-test")
-        searchEngine = LuceneSearchEngine(repo, tempIndexPath)
-        searchEngine.index()
+    fun setup() =
+        runBlocking {
+            repo = InMemoryFragmentRepository()
+            val staticEngine = StaticPageEngine(repo)
+            val blogEngine = BlogEngine(repo)
+            val renderer = StubTemplateRenderer()
+            val tempIndexPath = Files.createTempDirectory("lucene-test")
+            searchEngine = LuceneSearchEngine(repo, tempIndexPath)
+            searchEngine.index()
 
-        val engine =
-            FragmentsEngine(
-                staticEngine = staticEngine,
-                blogEngine = blogEngine,
-                searchEngine = searchEngine,
-                siteTitle = "Test Blog",
-                siteDescription = "Test Description",
-                siteUrl = "http://localhost:8080",
-            )
+            val engine =
+                FragmentsEngine(
+                    staticEngine = staticEngine,
+                    blogEngine = blogEngine,
+                    searchEngine = searchEngine,
+                    siteTitle = "Test Blog",
+                    siteDescription = "Test Description",
+                    siteUrl = "http://localhost:8080",
+                )
 
-        val adapter =
-            FragmentsHttp4kAdapter(
-                engine = engine,
-                renderer = renderer,
-            )
-        handler = adapter.createRoutes()
-    }
+            val adapter =
+                FragmentsHttp4kAdapter(
+                    engine = engine,
+                    renderer = renderer,
+                )
+            handler = adapter.createRoutes()
+        }
 
     @AfterEach
     fun tearDown() {
@@ -238,5 +239,4 @@ class FragmentsHttp4kAdapterTest {
         assertEquals(Status.OK, response.status)
     }
 }
-
 
