@@ -116,9 +116,8 @@ class FragmentsEngine(
     suspend fun getHome(): List<Fragment> = staticEngine.getAllStaticPages()
 
     suspend fun getPage(slug: String): Fragment? {
-        val validation = RequestValidation.validateSlug(slug)
-        if (!validation.isValid) throw IllegalArgumentException(validation.errorMessage)
-        return staticEngine.getPage(validation.value)
+        val validatedSlug = RequestValidation.validateSlug(slug).getOrThrow()
+        return staticEngine.getPage(validatedSlug)
     }
 
     // -- Blog -----------------------------------------------------------------
@@ -126,16 +125,15 @@ class FragmentsEngine(
     suspend fun getBlogOverview(
         page: Int = 1,
         includeDrafts: Boolean = false,
-    ): Page<Fragment> = blogEngine.getOverview(includeDrafts, RequestValidation.validatePage(page).value)
+    ): Page<Fragment> = blogEngine.getOverview(includeDrafts, RequestValidation.validatePage(page).getOrThrow())
 
     suspend fun getBlogPost(
         year: String,
         month: String,
         slug: String,
     ): Fragment? {
-        val validatedSlug = RequestValidation.validateSlug(slug)
-        if (!validatedSlug.isValid) throw IllegalArgumentException(validatedSlug.errorMessage)
-        return blogEngine.getPost(year, month, validatedSlug.value)
+        val validatedSlug = RequestValidation.validateSlug(slug).getOrThrow()
+        return blogEngine.getPost(year, month, validatedSlug)
     }
 
     suspend fun getBlogPostWithRelationships(
@@ -143,9 +141,8 @@ class FragmentsEngine(
         month: String,
         slug: String,
     ): Pair<Fragment?, ContentRelationships?> {
-        val validatedSlug = RequestValidation.validateSlug(slug)
-        if (!validatedSlug.isValid) throw IllegalArgumentException(validatedSlug.errorMessage)
-        return blogEngine.getPostWithRelationships(year, month, validatedSlug.value)
+        val validatedSlug = RequestValidation.validateSlug(slug).getOrThrow()
+        return blogEngine.getPostWithRelationships(year, month, validatedSlug)
     }
 
     suspend fun getRelatedPostsFragment(
@@ -177,52 +174,47 @@ class FragmentsEngine(
         tag: String,
         page: Int = 1,
     ): Page<Fragment> {
-        val validatedTag = RequestValidation.validateTag(tag)
-        if (!validatedTag.isValid) throw IllegalArgumentException(validatedTag.errorMessage)
-        return blogEngine.getByTag(validatedTag.value, RequestValidation.validatePage(page).value)
+        val validatedTag = RequestValidation.validateTag(tag).getOrThrow()
+        return blogEngine.getByTag(validatedTag, RequestValidation.validatePage(page).getOrThrow())
     }
 
     suspend fun getByCategory(
         category: String,
         page: Int = 1,
     ): Page<Fragment> {
-        val validatedCategory = RequestValidation.validateCategory(category)
-        if (!validatedCategory.isValid) throw IllegalArgumentException(validatedCategory.errorMessage)
-        return blogEngine.getByCategory(validatedCategory.value, RequestValidation.validatePage(page).value)
+        val validatedCategory = RequestValidation.validateCategory(category).getOrThrow()
+        return blogEngine.getByCategory(validatedCategory, RequestValidation.validatePage(page).getOrThrow())
     }
 
     suspend fun getByAuthor(
         authorId: String,
         page: Int = 1,
     ): Page<Fragment> {
-        val validatedAuthor = RequestValidation.validateAuthorId(authorId)
-        if (!validatedAuthor.isValid) throw IllegalArgumentException(validatedAuthor.errorMessage)
-        return blogEngine.getByAuthor(validatedAuthor.value, RequestValidation.validatePage(page).value)
+        val validatedAuthor = RequestValidation.validateAuthorId(authorId).getOrThrow()
+        return blogEngine.getByAuthor(validatedAuthor, RequestValidation.validatePage(page).getOrThrow())
     }
 
     suspend fun getAuthor(slugOrId: String): AuthorViewModel? {
         val validation = RequestValidation.validateAuthorId(slugOrId)
-        if (!validation.isValid) return null
-        val author = authorRepository?.getBySlugOrId(validation.value) ?: return null
-        val postCount = blogEngine.getByAuthor(validation.value, 1).totalItems
+        if (validation.isFailure) return null
+        val validatedValue = validation.getOrThrow()
+        val author = authorRepository?.getBySlugOrId(validatedValue) ?: return null
+        val postCount = blogEngine.getByAuthor(validatedValue, 1).totalItems
         return AuthorViewModel(author, postCount = postCount)
     }
 
     suspend fun getByYear(year: Int): List<Fragment> {
-        val validation = RequestValidation.validateYear(year)
-        if (!validation.isValid) throw IllegalArgumentException(validation.errorMessage)
-        return blogEngine.getByYear(validation.value)
+        val validatedYear = RequestValidation.validateYear(year).getOrThrow()
+        return blogEngine.getByYear(validatedYear)
     }
 
     suspend fun getByYearMonth(
         year: Int,
         month: Int,
     ): List<Fragment> {
-        val validatedYear = RequestValidation.validateYear(year)
-        val validatedMonth = RequestValidation.validateMonth(month)
-        if (!validatedYear.isValid) throw IllegalArgumentException(validatedYear.errorMessage)
-        if (!validatedMonth.isValid) throw IllegalArgumentException(validatedMonth.errorMessage)
-        return blogEngine.getByYearMonth(validatedYear.value, validatedMonth.value)
+        val validatedYear = RequestValidation.validateYear(year).getOrThrow()
+        val validatedMonth = RequestValidation.validateMonth(month).getOrThrow()
+        return blogEngine.getByYearMonth(validatedYear, validatedMonth)
     }
 
     suspend fun getAllTags(): Map<String, Int> = blogEngine.getAllTags()
@@ -235,18 +227,16 @@ class FragmentsEngine(
         query: String,
         maxResults: Int = 50,
     ): List<SearchResult> {
-        val validatedQuery = RequestValidation.validateSearchQuery(query)
-        if (!validatedQuery.isValid) throw IllegalArgumentException(validatedQuery.errorMessage)
-        return searchEngine?.search(validatedQuery.value, RequestValidation.validateMaxResults(maxResults).value) ?: emptyList()
+        val validatedQuery = RequestValidation.validateSearchQuery(query).getOrThrow()
+        return searchEngine?.search(validatedQuery, RequestValidation.validateMaxResults(maxResults).getOrThrow()) ?: emptyList()
     }
 
     suspend fun autocomplete(
         query: String,
         limit: Int = 10,
     ): List<SearchSuggestion> {
-        val validatedQuery = RequestValidation.validateSearchQuery(query)
-        if (!validatedQuery.isValid) throw IllegalArgumentException(validatedQuery.errorMessage)
-        return searchEngine?.autocomplete(validatedQuery.value, RequestValidation.validateAutocompleteLimit(limit).value) ?: emptyList()
+        val validatedQuery = RequestValidation.validateSearchQuery(query).getOrThrow()
+        return searchEngine?.autocomplete(validatedQuery, RequestValidation.validateAutocompleteLimit(limit).getOrThrow()) ?: emptyList()
     }
 
     // -- Feed generation ------------------------------------------------------
