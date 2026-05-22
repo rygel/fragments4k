@@ -1,16 +1,9 @@
 package io.github.rygel.fragments.http4k
 
-import io.github.rygel.fragments.ArchiveNavigationLink
-import io.github.rygel.fragments.AuthorViewModel
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
-import io.github.rygel.fragments.NavigationLink
-import io.github.rygel.fragments.SocialShareLink
 import io.github.rygel.fragments.adapter.ErrorResponse
-import io.github.rygel.fragments.adapter.FooterConfig
 import io.github.rygel.fragments.adapter.FragmentsEngine
-import io.github.rygel.fragments.adapter.PaginationInfo
-import io.github.rygel.fragments.adapter.SearchFormConfig
 import kotlinx.coroutines.runBlocking
 import org.http4k.core.Filter
 import org.http4k.core.Method.GET
@@ -98,13 +91,8 @@ class FragmentsHttp4kAdapter(
     private fun handleHome(request: Request): Response =
         runBlocking {
             val fragments = engine.getHome()
-            val viewModel =
-                HomeViewModel(
-                    fragments = fragments.map { FragmentViewModel(it, isHtmxRequest(request), siteUrl = engine.siteUrl) },
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                )
-            renderResponse(viewModel)
+            val vm = engine.createHomeViewModel(fragments, isHtmxRequest(request))
+            renderResponse(Http4kViewModel(FragmentTemplates.INDEX, vm))
         }
 
     private fun handlePage(request: Request): Response {
@@ -112,16 +100,8 @@ class FragmentsHttp4kAdapter(
         return runBlocking {
             val fragment = engine.getPage(slug)
             if (fragment != null) {
-                val fragmentViewModel = FragmentViewModel(fragment, isHtmxRequest(request), siteUrl = engine.siteUrl)
-                val viewModel =
-                    ContentViewModel(
-                        viewModel = fragmentViewModel,
-                        templateName = fragment.template,
-                        navigationMenu = engine.nav(),
-                        footer = engine.footer(),
-                        socialShareLinks = engine.socialShareLinks(fragment.title, fragment.url),
-                    )
-                renderResponse(viewModel)
+                val vm = engine.createContentViewModel(fragment, isHtmxRequest(request))
+                renderResponse(Http4kViewModel(fragment.template, vm))
             } else {
                 throw NoSuchElementException("Page not found: $slug")
             }
@@ -132,25 +112,8 @@ class FragmentsHttp4kAdapter(
         val page = request.path("page")?.toIntOrNull() ?: 1
         return runBlocking {
             val pageResult = engine.getBlogOverview(page)
-            val viewModel =
-                BlogOverviewViewModel(
-                    fragments = pageResult.items.map { FragmentViewModel(it, isHtmxRequest(request), siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    templateName = FragmentTemplates.BLOG_OVERVIEW,
-                    isPartialRender = isHtmxRequest(request),
-                    navigationMenu = engine.nav(),
-                    pagination =
-                        engine.pagination(
-                            currentPage = pageResult.currentPage,
-                            totalPages = pageResult.totalPages,
-                            basePath = "/blog",
-                        ),
-                    footer = engine.footer(),
-                )
-            renderResponse(viewModel)
+            val vm = engine.createBlogOverviewViewModel(pageResult, isHtmxRequest(request))
+            renderResponse(Http4kViewModel(FragmentTemplates.BLOG_OVERVIEW, vm))
         }
     }
 
@@ -162,16 +125,8 @@ class FragmentsHttp4kAdapter(
         return runBlocking {
             val fragment = engine.getBlogPost(year, month, slug)
             if (fragment != null) {
-                val fragmentViewModel = FragmentViewModel(fragment, isHtmxRequest(request), siteUrl = engine.siteUrl)
-                val viewModel =
-                    ContentViewModel(
-                        viewModel = fragmentViewModel,
-                        templateName = fragment.template,
-                        navigationMenu = engine.nav(),
-                        footer = engine.footer(),
-                        socialShareLinks = engine.socialShareLinks(fragment.title, fragment.url),
-                    )
-                renderResponse(viewModel)
+                val vm = engine.createContentViewModel(fragment, isHtmxRequest(request))
+                renderResponse(Http4kViewModel(fragment.template, vm))
             } else {
                 throw NoSuchElementException("Post not found")
             }
@@ -183,25 +138,8 @@ class FragmentsHttp4kAdapter(
         val page = request.query("page")?.toIntOrNull() ?: 1
         return runBlocking {
             val pageResult = engine.getByTag(tag, page)
-            val viewModel =
-                TagViewModel(
-                    tag = tag,
-                    fragments = pageResult.items.map { FragmentViewModel(it, isHtmxRequest(request), siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isHtmxRequest(request),
-                    navigationMenu = engine.nav(),
-                    pagination =
-                        engine.pagination(
-                            currentPage = pageResult.currentPage,
-                            totalPages = pageResult.totalPages,
-                            basePath = "/blog/tag/$tag",
-                        ),
-                    footer = engine.footer(),
-                )
-            renderResponse(viewModel)
+            val vm = engine.createTagViewModel(tag, pageResult, isHtmxRequest(request))
+            renderResponse(Http4kViewModel(FragmentTemplates.BLOG_OVERVIEW, vm))
         }
     }
 
@@ -210,25 +148,8 @@ class FragmentsHttp4kAdapter(
         val page = request.query("page")?.toIntOrNull() ?: 1
         return runBlocking {
             val pageResult = engine.getByCategory(category, page)
-            val viewModel =
-                CategoryViewModel(
-                    category = category,
-                    fragments = pageResult.items.map { FragmentViewModel(it, isHtmxRequest(request), siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isHtmxRequest(request),
-                    navigationMenu = engine.nav(),
-                    pagination =
-                        engine.pagination(
-                            currentPage = pageResult.currentPage,
-                            totalPages = pageResult.totalPages,
-                            basePath = "/blog/category/$category",
-                        ),
-                    footer = engine.footer(),
-                )
-            renderResponse(viewModel)
+            val vm = engine.createCategoryViewModel(category, pageResult, isHtmxRequest(request))
+            renderResponse(Http4kViewModel(FragmentTemplates.BLOG_OVERVIEW, vm))
         }
     }
 
@@ -238,27 +159,8 @@ class FragmentsHttp4kAdapter(
         return runBlocking {
             val pageResult = engine.getByAuthor(slug, page)
             val authorViewModel = engine.getAuthor(slug)
-            val viewModel =
-                AuthorPageViewModel(
-                    authorSlug = slug,
-                    authorName = authorViewModel?.name,
-                    author = authorViewModel,
-                    fragments = pageResult.items.map { FragmentViewModel(it, isHtmxRequest(request), siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isHtmxRequest(request),
-                    navigationMenu = engine.nav(),
-                    pagination =
-                        engine.pagination(
-                            currentPage = pageResult.currentPage,
-                            totalPages = pageResult.totalPages,
-                            basePath = "/blog/author/$slug",
-                        ),
-                    footer = engine.footer(),
-                )
-            renderResponse(viewModel)
+            val vm = engine.createAuthorPageViewModel(slug, pageResult, authorViewModel, isHtmxRequest(request))
+            renderResponse(Http4kViewModel(FragmentTemplates.BLOG_OVERVIEW, vm))
         }
     }
 
@@ -297,16 +199,8 @@ class FragmentsHttp4kAdapter(
         val query = request.query("q") ?: throw IllegalArgumentException("Query parameter 'q' is required")
         return runBlocking {
             val results = engine.search(query)
-            val viewModel =
-                SearchViewModel(
-                    query = query,
-                    results = results.map { FragmentViewModel(it.fragment, isHtmxRequest(request), siteUrl = engine.siteUrl) },
-                    siteTitle = engine.siteTitle,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    searchForm = engine.searchForm(),
-                )
-            renderResponse(viewModel)
+            val vm = engine.createSearchViewModel(query, results, isHtmxRequest(request))
+            renderResponse(Http4kViewModel(FragmentTemplates.SEARCH, vm))
         }
     }
 
@@ -326,18 +220,16 @@ class FragmentsHttp4kAdapter(
         return runBlocking {
             val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
             val fragments = engine.getByYear(yearInt)
-            val viewModel =
-                ArchiveViewModel(
-                    type = "year",
-                    year = year,
-                    fragments = fragments.map { FragmentViewModel(it, isHtmxRequest(request), siteUrl = engine.siteUrl) },
-                    siteTitle = engine.siteTitle,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    archiveYearLinks = engine.generateArchiveYearLinks(currentYear = yearInt),
-                    archiveBreadcrumbs = engine.generateArchiveBreadcrumbs(currentYear = yearInt),
-                )
-            renderResponse(viewModel)
+            val vm = engine.createArchiveViewModel(
+                type = "year",
+                year = year,
+                month = null,
+                fragments = fragments,
+                isHtmx = isHtmxRequest(request),
+                yearInt = yearInt,
+                monthInt = null,
+            )
+            renderResponse(Http4kViewModel(FragmentTemplates.ARCHIVE, vm))
         }
     }
 
@@ -348,19 +240,16 @@ class FragmentsHttp4kAdapter(
             val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
             val monthInt = month.toIntOrNull() ?: throw IllegalArgumentException("Invalid month")
             val fragments = engine.getByYearMonth(yearInt, monthInt)
-            val viewModel =
-                ArchiveViewModel(
-                    type = "year-month",
-                    year = year,
-                    month = month,
-                    fragments = fragments.map { FragmentViewModel(it, isHtmxRequest(request), siteUrl = engine.siteUrl) },
-                    siteTitle = engine.siteTitle,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    archiveMonthLinks = engine.generateArchiveMonthLinks(year = yearInt, currentMonth = monthInt),
-                    archiveBreadcrumbs = engine.generateArchiveBreadcrumbs(currentYear = yearInt, currentMonth = monthInt),
-                )
-            renderResponse(viewModel)
+            val vm = engine.createArchiveViewModel(
+                type = "year-month",
+                year = year,
+                month = month,
+                fragments = fragments,
+                isHtmx = isHtmxRequest(request),
+                yearInt = yearInt,
+                monthInt = monthInt,
+            )
+            renderResponse(Http4kViewModel(FragmentTemplates.ARCHIVE, vm))
         }
     }
 
@@ -378,122 +267,17 @@ class FragmentsHttp4kAdapter(
         }
     }
 
-    private fun isHtmxRequest(request: Request): Boolean = engine.isHtmxRequest(request.header(FragmentViewModel.HTMX_REQUEST_HEADER))
+    private fun isHtmxRequest(request: Request): Boolean =
+        engine.isHtmxRequest(request.header(FragmentViewModel.HTMX_REQUEST_HEADER))
 
     private fun renderResponse(viewModel: ViewModel): Response {
         val rendered = renderer(viewModel)
         return Response(Status.OK).body(rendered)
     }
 
-    data class ContentViewModel(
-        val viewModel: FragmentViewModel,
+    private data class Http4kViewModel(
         private val templateName: String,
-        val navigationMenu: List<NavigationLink>,
-        val footer: FooterConfig,
-        val socialShareLinks: List<SocialShareLink> = emptyList(),
-    ) : ViewModel {
-        override fun template(): String = templateName
-    }
-
-    data class HomeViewModel(
-        val fragments: List<FragmentViewModel>,
-        val isPartialRender: Boolean = false,
-        private val templateName: String = FragmentTemplates.INDEX,
-        val navigationMenu: List<NavigationLink>,
-        val footer: FooterConfig,
-    ) : ViewModel {
-        override fun template(): String = templateName
-    }
-
-    data class BlogOverviewViewModel(
-        val fragments: List<FragmentViewModel>,
-        val currentPage: Int,
-        val totalPages: Int,
-        val hasNext: Boolean = false,
-        val hasPrevious: Boolean = false,
-        private val templateName: String = FragmentTemplates.BLOG_OVERVIEW,
-        val isPartialRender: Boolean = false,
-        val navigationMenu: List<NavigationLink>,
-        val pagination: PaginationInfo,
-        val footer: FooterConfig,
-    ) : ViewModel {
-        override fun template(): String = templateName
-    }
-
-    data class TagViewModel(
-        val tag: String,
-        val fragments: List<FragmentViewModel>,
-        val currentPage: Int,
-        val totalPages: Int,
-        val hasNext: Boolean = false,
-        val hasPrevious: Boolean = false,
-        private val templateName: String = FragmentTemplates.BLOG_OVERVIEW,
-        val isPartialRender: Boolean = false,
-        val navigationMenu: List<NavigationLink>,
-        val pagination: PaginationInfo,
-        val footer: FooterConfig,
-    ) : ViewModel {
-        override fun template(): String = templateName
-    }
-
-    data class CategoryViewModel(
-        val category: String,
-        val fragments: List<FragmentViewModel>,
-        val currentPage: Int,
-        val totalPages: Int,
-        val hasNext: Boolean = false,
-        val hasPrevious: Boolean = false,
-        private val templateName: String = FragmentTemplates.BLOG_OVERVIEW,
-        val isPartialRender: Boolean = false,
-        val navigationMenu: List<NavigationLink>,
-        val pagination: PaginationInfo,
-        val footer: FooterConfig,
-    ) : ViewModel {
-        override fun template(): String = templateName
-    }
-
-    data class SearchViewModel(
-        val query: String,
-        val results: List<FragmentViewModel>,
-        val siteTitle: String,
-        private val templateName: String = FragmentTemplates.SEARCH,
-        val navigationMenu: List<NavigationLink>,
-        val footer: FooterConfig,
-        val searchForm: SearchFormConfig,
-    ) : ViewModel {
-        override fun template(): String = templateName
-    }
-
-    data class AuthorPageViewModel(
-        val authorSlug: String,
-        val authorName: String? = null,
-        val author: AuthorViewModel? = null,
-        val fragments: List<FragmentViewModel>,
-        val currentPage: Int,
-        val totalPages: Int,
-        val hasNext: Boolean = false,
-        val hasPrevious: Boolean = false,
-        private val templateName: String = FragmentTemplates.BLOG_OVERVIEW,
-        val isPartialRender: Boolean = false,
-        val navigationMenu: List<NavigationLink>,
-        val pagination: PaginationInfo,
-        val footer: FooterConfig,
-    ) : ViewModel {
-        override fun template(): String = templateName
-    }
-
-    data class ArchiveViewModel(
-        val type: String,
-        val year: String,
-        val month: String? = null,
-        val fragments: List<FragmentViewModel>,
-        val siteTitle: String,
-        private val templateName: String = FragmentTemplates.ARCHIVE,
-        val navigationMenu: List<NavigationLink>,
-        val footer: FooterConfig,
-        val archiveYearLinks: List<ArchiveNavigationLink>? = null,
-        val archiveMonthLinks: List<ArchiveNavigationLink>? = null,
-        val archiveBreadcrumbs: List<ArchiveNavigationLink>? = null,
+        val model: Any,
     ) : ViewModel {
         override fun template(): String = templateName
     }
