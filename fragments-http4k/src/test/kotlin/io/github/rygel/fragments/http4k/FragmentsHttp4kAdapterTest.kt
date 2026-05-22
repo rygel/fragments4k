@@ -35,6 +35,11 @@ class FragmentsHttp4kAdapterTest {
             val renderer = StubTemplateRenderer()
             val tempIndexPath = Files.createTempDirectory("lucene-test")
             searchEngine = LuceneSearchEngine(repo, tempIndexPath)
+
+            repo.addFragment(createTestFragment("kotlin-post", "Kotlin Programming Guide", isBlog = true, tags = listOf("kotlin")))
+            repo.addFragment(createTestFragment("kotlin-1", "Kotlin Basics", isBlog = true))
+            repo.addFragment(createTestFragment("kotlin-2", "Kotlin Advanced", isBlog = true))
+            repo.addFragment(createTestFragment("kotlin-3", "Kotlin Coroutines", isBlog = true))
             searchEngine.index()
 
             val engine =
@@ -190,8 +195,6 @@ class FragmentsHttp4kAdapterTest {
 
     @Test
     fun autocompleteReturns200WithJsonContentType() {
-        repo.addFragment(createTestFragment("kotlin-post", "Kotlin Programming Guide", isBlog = true, tags = listOf("kotlin")))
-        runBlocking { searchEngine.index() }
         val response = handler(Request(Method.GET, "/api/autocomplete?q=kot"))
         assertEquals(Status.OK, response.status)
         assertEquals("application/json; charset=utf-8", response.header("Content-Type"))
@@ -199,8 +202,6 @@ class FragmentsHttp4kAdapterTest {
 
     @Test
     fun autocompleteReturnsJsonArray() {
-        repo.addFragment(createTestFragment("kotlin-post", "Kotlin Programming Guide", isBlog = true, tags = listOf("kotlin")))
-        runBlocking { searchEngine.index() }
         val response = handler(Request(Method.GET, "/api/autocomplete?q=kot"))
         assertEquals(Status.OK, response.status)
         val body = response.bodyString()
@@ -219,10 +220,6 @@ class FragmentsHttp4kAdapterTest {
 
     @Test
     fun autocompleteRespectsLimitParameter() {
-        repo.addFragment(createTestFragment("kotlin-1", "Kotlin Basics", isBlog = true))
-        repo.addFragment(createTestFragment("kotlin-2", "Kotlin Advanced", isBlog = true))
-        repo.addFragment(createTestFragment("kotlin-3", "Kotlin Coroutines", isBlog = true))
-        runBlocking { searchEngine.index() }
         val response = handler(Request(Method.GET, "/api/autocomplete?q=kotlin&limit=1"))
         assertEquals(Status.OK, response.status)
         val body = response.bodyString()
