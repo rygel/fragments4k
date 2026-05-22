@@ -40,9 +40,11 @@ class InMemoryFragmentRepository : FragmentRepository {
 
     override suspend fun getByStatus(status: FragmentStatus): List<Fragment> = fragments.filter { it.status == status }
 
-    override suspend fun getByAuthor(authorId: String): List<Fragment> = fragments.filter { it.author == authorId || it.authorIds.contains(authorId) }
+    override suspend fun getByAuthor(authorId: String): List<Fragment> =
+        fragments.filter { it.author == authorId || it.authorIds.contains(authorId) }
 
-    override suspend fun getByAuthors(authorIds: List<String>): List<Fragment> = fragments.filter { fragment -> authorIds.any { fragment.author == it || fragment.authorIds.contains(it) } }
+    override suspend fun getByAuthors(authorIds: List<String>): List<Fragment> =
+        fragments.filter { fragment -> authorIds.any { fragment.author == it || fragment.authorIds.contains(it) } }
 
     override suspend fun updateFragmentStatus(
         slug: String,
