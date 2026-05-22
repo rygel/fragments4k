@@ -279,31 +279,10 @@ class FragmentsEngine(
         val staticPages =
             staticResults
                 .filter { it.template == FragmentTemplates.STATIC || it.template.isEmpty() || it.template == FragmentTemplates.DEFAULT }
-                .map { fragment ->
-                    if (fragment.resolvedUrl != null) {
-                        fragment
-                    } else {
-                        fragment.copy(resolvedUrl = "/page/${fragment.slug}")
-                    }
-                }
 
         val blogPosts =
             blogResults
                 .filter { it.template in BlogEngine.BLOG_TEMPLATES }
-                .map { fragment ->
-                    if (fragment.resolvedUrl != null) {
-                        fragment
-                    } else {
-                        val date = fragment.date
-                        val url =
-                            if (date != null) {
-                                "/blog/${date.year}/${String.format(java.util.Locale.US, "%02d", date.monthValue)}/${fragment.slug}"
-                            } else {
-                                "/blog/${fragment.slug}"
-                            }
-                        fragment.copy(resolvedUrl = url)
-                    }
-                }
 
         val additional = additionalRepositories.flatMap { repoResults[it] ?: it.getAllVisible() }
         val providerFragments = additionalFragmentProviders.flatMap { it() }

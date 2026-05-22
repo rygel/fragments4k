@@ -6,7 +6,6 @@ import io.github.rygel.fragments.FragmentRepository
 import io.github.rygel.fragments.FragmentStatus
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.RelationshipConfig
-import org.slf4j.LoggerFactory
 
 /**
  * Provides paginated, filtered access to blog-post fragments.
@@ -20,10 +19,7 @@ class BlogEngine(
     private val repository: FragmentRepository,
     private val pageSize: Int = 10,
     private val relationshipConfig: RelationshipConfig = RelationshipConfig(),
-    private val blogUrlPrefix: String = "/blog",
 ) {
-    private val logger = LoggerFactory.getLogger(BlogEngine::class.java)
-
     private data class BlogIndex(
         val allPostsSorted: List<Fragment>,
         val byTag: Map<String, List<Fragment>>,
@@ -47,7 +43,6 @@ class BlogEngine(
         val blogPosts =
             visible
                 .filter { isBlogTemplate(it.template) }
-                .withResolvedUrls()
                 .sortedByDescending { it.date }
 
         val byTag =
@@ -88,36 +83,7 @@ class BlogEngine(
 
     fun getRepository(): FragmentRepository = repository
 
-    /**
-     * Returns `true` if [template] marks the fragment as a blog post.
-     * Centralised here so a mistyped template value produces a visible miss
-     * rather than silently excluding posts.
-     */
     private fun isBlogTemplate(template: String) = template in BLOG_TEMPLATES
-
-    /**
-     * Resolves a blog post's URL to include the date-based path prefix,
-     * e.g. `/blog/2026/03/hello-world`. If the fragment has no date, falls
-     * back to `blogUrlPrefix/slug`.
-     */
-    private fun resolveUrl(fragment: Fragment): Fragment {
-        if (fragment.resolvedUrl != null) return fragment
-        logger.warn(
-            "Fragment '{}' has no resolvedUrl — falling back to date-based URL. " +
-                "Configure urlBuilder on the repository.",
-            fragment.slug,
-        )
-        val date = fragment.date
-        val url =
-            if (date != null) {
-                "$blogUrlPrefix/${date.year}/${String.format(java.util.Locale.US, "%02d", date.monthValue)}/${fragment.slug}"
-            } else {
-                "$blogUrlPrefix/${fragment.slug}"
-            }
-        return fragment.copy(resolvedUrl = url)
-    }
-
-    private fun List<Fragment>.withResolvedUrls(): List<Fragment> = map { resolveUrl(it) }
 
     suspend fun getOverview(
         includeDrafts: Boolean = false,
@@ -128,7 +94,6 @@ class BlogEngine(
                 repository
                     .getAll()
                     .filter { isBlogTemplate(it.template) }
-                    .withResolvedUrls()
                     .sortedByDescending { it.date }
             return Page.create(blogPosts, page, pageSize)
         }
@@ -140,7 +105,6 @@ class BlogEngine(
             return repository
                 .getAll()
                 .filter { isBlogTemplate(it.template) }
-                .withResolvedUrls()
                 .sortedByDescending { it.date }
         }
         return ensureIndex().allPostsSorted
@@ -152,7 +116,6 @@ class BlogEngine(
                 .getAll()
                 .filter { isBlogTemplate(it.template) }
                 .filter { it.status == FragmentStatus.DRAFT }
-                .withResolvedUrls()
                 .sortedByDescending { it.date }
         return Page.create(draftFragments, page, pageSize)
     }
@@ -161,7 +124,7 @@ class BlogEngine(
         year: String,
         month: String,
         slug: String,
-    ): Fragment? = repository.getByYearMonthAndSlug(year, month, slug)?.let { resolveUrl(it) }
+    ): Fragment? = repository.getByYearMonthAndSlug(year, month, slug)
 
     suspend fun getByTag(
         tag: String,

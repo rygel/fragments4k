@@ -147,12 +147,11 @@ class BlogEngineIntegrationTest {
                 ),
             )
 
-            val blogEngine = BlogEngine(repository, blogUrlPrefix = "/blog")
+            val blogEngine = BlogEngine(repository)
             val posts = blogEngine.getAllPosts()
 
             assertEquals(1, posts.size, "should only include blog-template fragments")
             assertEquals("post-with-date", posts[0].slug)
-            assertEquals("/blog/2024/03/post-with-date", posts[0].resolvedUrl, "URL should use date-based prefix")
         }
 
     @Test
