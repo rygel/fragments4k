@@ -236,4 +236,3 @@ class FragmentsHttp4kAdapterTest {
         assertEquals(Status.OK, response.status)
     }
 }
-
