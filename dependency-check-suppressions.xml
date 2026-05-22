@@ -1,47 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
-    <!-- Netty CVEs — transitive dependency via Javalin, Netty HTTP server, and other
-         framework adapters. Fragments4k is a content engine library; these affect
-         the demo applications, not the library itself. -->
-    <suppress>
-        <notes>Netty 4.1.x CVE — transitive via Javalin</notes>
-        <cve>CVE-2026-42582</cve>
-    </suppress>
-    <suppress>
-        <notes>Netty 4.2.x CVEs — transitive via http4k Netty server</notes>
-        <cve>CVE-2026-42581</cve>
-        <cve>CVE-2026-42585</cve>
-        <cve>CVE-2026-42584</cve>
-        <cve>CVE-2026-42583</cve>
-        <cve>CVE-2026-42582</cve>
-        <cve>CVE-2026-42578</cve>
-        <cve>CVE-2026-42577</cve>
-        <cve>CVE-2026-42587</cve>
-        <cve>CVE-2026-42586</cve>
-        <cve>CVE-2026-44248</cve>
-        <cve>CVE-2026-42579</cve>
-        <cve>CVE-2026-41417</cve>
-        <cve>CVE-2026-42580</cve>
-    </suppress>
-
-    <!-- Thymeleaf CVEs — transitive via Spring Boot demo application only.
-         Not used by the fragments4k library itself. -->
-    <suppress>
-        <notes>Thymeleaf CVE — transitive via Spring Boot demo</notes>
-        <cve>CVE-2026-40477</cve>
-        <cve>CVE-2026-40478</cve>
-    </suppress>
-
-    <!-- Tomcat CVEs — transitive via Spring Boot demo application only.
-         Not used by the fragments4k library itself. -->
-    <suppress>
-        <notes>Tomcat CVEs — transitive via Spring Boot demo</notes>
-        <cve>CVE-2026-41293</cve>
-        <cve>CVE-2026-43512</cve>
-        <cve>CVE-2026-43515</cve>
-        <cve>CVE-2026-41284</cve>
-        <cve>CVE-2026-43513</cve>
-        <cve>CVE-2026-42498</cve>
-        <cve>CVE-2026-43514</cve>
-    </suppress>
+    <!-- Add individual, vetted suppressions here when false positives arise.
+         Each suppression must include a CVE identifier and a reason.
+         Do NOT use blanket regex patterns. -->
 </suppressions>
