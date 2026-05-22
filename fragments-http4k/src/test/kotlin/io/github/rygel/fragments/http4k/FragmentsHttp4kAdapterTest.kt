@@ -235,4 +235,94 @@ class FragmentsHttp4kAdapterTest {
         val response = handler(Request(Method.GET, "/page/test-page").header("HX-Request", "true"))
         assertEquals(Status.OK, response.status)
     }
+
+    // -- Edge case tests -------------------------------------------------------
+
+    @Test
+    fun postToGetOnlyRouteReturns405() {
+        val response = handler(Request(Method.POST, "/"))
+        assertEquals(Status.METHOD_NOT_ALLOWED, response.status)
+    }
+
+    @Test
+    fun postToExistingPageReturns405() {
+        repo.addFragment(createTestFragment("test-page", "Test Page", isBlog = false))
+        val response = handler(Request(Method.POST, "/page/test-page"))
+        assertEquals(Status.METHOD_NOT_ALLOWED, response.status)
+    }
+
+    @Test
+    fun pathTraversalInPageSlugReturns404() {
+        val response = handler(Request(Method.GET, "/page/../../etc/passwd"))
+        assertEquals(Status.NOT_FOUND, response.status)
+    }
+
+    @Test
+    fun pathTraversalInBlogSlugReturns404() {
+        val response = handler(Request(Method.GET, "/blog/2024/01/../../etc/passwd"))
+        assertEquals(Status.NOT_FOUND, response.status)
+    }
+
+    @Test
+    fun emptyPageSlugReturns404() {
+        val response = handler(Request(Method.GET, "/page/"))
+        assertEquals(Status.NOT_FOUND, response.status)
+    }
+
+    @Test
+    fun autocompleteWithExcessiveLimitIsClamped() {
+        val response = handler(Request(Method.GET, "/api/autocomplete?q=kot&limit=9999"))
+        assertEquals(Status.OK, response.status)
+        val body = response.bodyString()
+        assertTrue(body.startsWith("["))
+        assertTrue(body.endsWith("]"))
+    }
+
+    @Test
+    fun autocompleteWithEmptyQueryReturns400() {
+        val response = handler(Request(Method.GET, "/api/autocomplete?q="))
+        assertEquals(Status.BAD_REQUEST, response.status)
+    }
+
+    @Test
+    fun unknownTopLevelPathReturns404() {
+        val response = handler(Request(Method.GET, "/unknown"))
+        assertEquals(Status.NOT_FOUND, response.status)
+    }
+
+    @Test
+    fun veryLongPathReturns404() {
+        val longPath = "/" + "a".repeat(1000)
+        val response = handler(Request(Method.GET, longPath))
+        assertEquals(Status.NOT_FOUND, response.status)
+    }
+
+    @Test
+    fun specialCharactersInPathReturns404() {
+        val response = handler(Request(Method.GET, "/page/<script>alert(1)</script>"))
+        assertEquals(Status.NOT_FOUND, response.status)
+    }
+
+    // -- Security header tests -------------------------------------------------
+
+    @Test
+    fun securityHeadersAreSetOnAllRoutes() {
+        val routes = listOf("/", "/blog", "/rss.xml", "/sitemap.xml", "/robots.txt", "/llms.txt")
+        for (path in routes) {
+            val response = handler(Request(Method.GET, path))
+            assertEquals("nosniff", response.header("X-Content-Type-Options"), "Missing X-Content-Type-Options on $path")
+            assertEquals("DENY", response.header("X-Frame-Options"), "Missing X-Frame-Options on $path")
+            assertEquals("strict-origin-when-cross-origin", response.header("Referrer-Policy"), "Missing Referrer-Policy on $path")
+            assertTrue(response.header("Content-Security-Policy")?.startsWith("default-src") == true, "Missing CSP on $path")
+        }
+    }
+
+    @Test
+    fun permissionsPolicyHeaderIsSet() {
+        val response = handler(Request(Method.GET, "/"))
+        val pp = response.header("Permissions-Policy")
+        assertTrue(pp?.contains("camera=()") == true, "Permissions-Policy should restrict camera")
+        assertTrue(pp?.contains("microphone=()") == true, "Permissions-Policy should restrict microphone")
+        assertTrue(pp?.contains("geolocation=()") == true, "Permissions-Policy should restrict geolocation")
+    }
 }

@@ -64,11 +64,11 @@ class FragmentsHttp4kAdapter(
         val securityFilter =
             Filter { next ->
                 { request ->
-                    next(request).also { response ->
-                        engine.securityHeaders().forEach { (name, value) ->
-                            response.header(name, value)
-                        }
+                    var response = next(request)
+                    for ((name, value) in engine.securityHeaders()) {
+                        response = response.header(name, value)
                     }
+                    response
                 }
             }
         return errorFilter.then(securityFilter).then(
