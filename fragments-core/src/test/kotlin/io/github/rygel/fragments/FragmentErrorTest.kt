@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test
 import java.io.IOException
 
 class FragmentErrorTest {
-
     @Test
     fun notFoundContainsSlug() {
         val error = FragmentError.NotFound("my-slug")
@@ -17,11 +16,12 @@ class FragmentErrorTest {
 
     @Test
     fun invalidTransitionContainsDetails() {
-        val error = FragmentError.InvalidTransition(
-            from = FragmentStatus.DRAFT,
-            to = FragmentStatus.ARCHIVED,
-            slug = "test",
-        )
+        val error =
+            FragmentError.InvalidTransition(
+                from = FragmentStatus.DRAFT,
+                to = FragmentStatus.ARCHIVED,
+                slug = "test",
+            )
         assertEquals(FragmentStatus.DRAFT, error.from)
         assertEquals(FragmentStatus.ARCHIVED, error.to)
         assertEquals("test", error.slug)
@@ -51,13 +51,14 @@ class FragmentErrorTest {
 
     @Test
     fun allSubtypesAreFragmentErrors() {
-        val errors: List<FragmentError> = listOf(
-            FragmentError.NotFound("a"),
-            FragmentError.InvalidTransition(FragmentStatus.DRAFT, FragmentStatus.PUBLISHED, "b"),
-            FragmentError.IoError("x", IOException("err")),
-            FragmentError.ReadOnly("op"),
-            FragmentError.ValidationFailed("msg"),
-        )
+        val errors =
+            listOf(
+                FragmentError.NotFound("a"),
+                FragmentError.InvalidTransition(FragmentStatus.DRAFT, FragmentStatus.PUBLISHED, "b"),
+                FragmentError.IoError("x", IOException("err")),
+                FragmentError.ReadOnly("op"),
+                FragmentError.ValidationFailed("msg"),
+            )
         errors.forEach { assertNotNull(it.message) }
     }
 
