@@ -213,7 +213,7 @@ class FragmentsHttp4kAdapterTest {
         assertTrue(body.contains("["))
         assertTrue(body.contains("]"))
         val count = body.split("\"text\":").size - 1
-        org.junit.jupiter.api.Assertions.assertTrue(count <= 1, "Should return at most 1 suggestion but got $count")
+        assertTrue(count <= 1, "Should return at most 1 suggestion but got $count")
     }
 
     @Test
