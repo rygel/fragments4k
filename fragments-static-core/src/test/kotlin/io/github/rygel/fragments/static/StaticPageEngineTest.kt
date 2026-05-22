@@ -112,5 +112,4 @@ class StaticPageEngineTest {
             assertTrue(slugs.contains("published"))
             assertTrue(slugs.contains("draft"))
         }
-
 }
