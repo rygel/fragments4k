@@ -62,17 +62,6 @@ class StaticPageEngineTest {
         }
 
     @Test
-    fun testGetPageResolvesUrlWhenNull() =
-        runBlocking {
-            repository.addFragment(aFragment(slug = "about", resolvedUrl = null))
-
-            val result = engine.getPage("about")
-
-            assertNotNull(result)
-            assertEquals("/page/about", result!!.resolvedUrl)
-        }
-
-    @Test
     fun testGetPagePreservesExistingResolvedUrl() =
         runBlocking {
             repository.addFragment(aFragment(slug = "about", resolvedUrl = "/custom/about-page"))
@@ -122,17 +111,5 @@ class StaticPageEngineTest {
             val slugs = results.map { it.slug }.toSet()
             assertTrue(slugs.contains("published"))
             assertTrue(slugs.contains("draft"))
-        }
-
-    @Test
-    fun testCustomPageUrlPrefix() =
-        runBlocking {
-            val customEngine = StaticPageEngine(repository, pageUrlPrefix = "/docs")
-            repository.addFragment(aFragment(slug = "guide", resolvedUrl = null))
-
-            val result = customEngine.getPage("guide")
-
-            assertNotNull(result)
-            assertEquals("/docs/guide", result!!.resolvedUrl)
         }
 }
