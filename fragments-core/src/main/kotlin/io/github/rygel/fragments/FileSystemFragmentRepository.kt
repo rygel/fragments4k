@@ -636,9 +636,12 @@ class FileSystemFragmentRepository(
             val revertedFragment = revisionRepository.revertToRevision(slug, revisionId, changedBy, reason)
             if (revertedFragment.isFailure) {
                 val cause = revertedFragment.exceptionOrNull()
-                    return@withContext Result.failure(
-                        FragmentError.IoError("Revert produced null result for '$slug' revision $revisionId", IOException("Revert returned null")),
-                    )
+                return@withContext Result.failure(
+                    FragmentError.IoError(
+                        "Revert produced null result for '$slug' revision $revisionId",
+                        IOException("Revert returned null"),
+                    ),
+                )
             }
 
             val result =
