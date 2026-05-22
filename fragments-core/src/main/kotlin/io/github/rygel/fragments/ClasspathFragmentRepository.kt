@@ -178,7 +178,7 @@ class ClasspathFragmentRepository(
         force: Boolean,
         changedBy: String?,
         reason: String?,
-    ): Result<Fragment> = Result.failure(UnsupportedOperationException("ClasspathFragmentRepository is read-only"))
+    ): Result<Fragment> = Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only"))
 
     override suspend fun updateMultipleFragmentsStatus(
         slugs: List<String>,
@@ -211,7 +211,7 @@ class ClasspathFragmentRepository(
         publishDate: LocalDateTime,
         changedBy: String?,
         reason: String?,
-    ): List<Result<Fragment>> = slugs.map { Result.failure(UnsupportedOperationException("ClasspathFragmentRepository is read-only")) }
+    ): List<Result<Fragment>> = slugs.map { Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only")) }
 
     override suspend fun publishScheduledFragments(threshold: LocalDateTime): List<Result<Fragment>> = emptyList()
 
@@ -221,7 +221,7 @@ class ClasspathFragmentRepository(
         slug: String,
         changedBy: String?,
         reason: String?,
-    ): Result<FragmentRevision> = Result.failure(UnsupportedOperationException("ClasspathFragmentRepository is read-only"))
+    ): Result<FragmentRevision> = Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only"))
 
     override suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> = emptyList()
 
@@ -230,7 +230,7 @@ class ClasspathFragmentRepository(
         revisionId: String,
         changedBy: String?,
         reason: String?,
-    ): Result<Fragment> = Result.failure(UnsupportedOperationException("ClasspathFragmentRepository is read-only"))
+    ): Result<Fragment> = Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only"))
 
     // ── Internal ─────────────────────────────────────────────────────────────
 

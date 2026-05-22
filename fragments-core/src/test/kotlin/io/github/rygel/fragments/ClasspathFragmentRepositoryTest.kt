@@ -309,7 +309,7 @@ class ClasspathFragmentRepositoryTest {
         runBlocking<Unit> {
             val result = repository.updateFragmentStatus("published-post", FragmentStatus.ARCHIVED)
             assertTrue(result.isFailure)
-            assertTrue(result.exceptionOrNull() is UnsupportedOperationException)
+            assertTrue(result.exceptionOrNull() is FragmentError.ReadOnly)
         }
 
     @Test
