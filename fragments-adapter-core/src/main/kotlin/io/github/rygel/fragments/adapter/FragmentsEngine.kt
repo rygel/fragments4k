@@ -406,6 +406,145 @@ class FragmentsEngine(
             }
         }
 
+    fun createFragmentViewModel(
+        fragment: Fragment,
+        isHtmx: Boolean,
+    ): FragmentViewModel = FragmentViewModel(fragment, isHtmx, siteUrl = siteUrl)
+
+    fun createContentViewModel(
+        fragment: Fragment,
+        isHtmx: Boolean,
+        templateName: String = fragment.template,
+    ): ContentViewModel =
+        ContentViewModel(
+            viewModel = createFragmentViewModel(fragment, isHtmx),
+            templateName = templateName,
+            navigationMenu = nav(),
+            footer = footer(),
+            socialShareLinks = socialShareLinks(fragment.title, fragment.url),
+        )
+
+    fun createHomeViewModel(
+        fragments: List<Fragment>,
+        isHtmx: Boolean,
+    ): HomeViewModel =
+        HomeViewModel(
+            fragments = fragments.map { createFragmentViewModel(it, isHtmx) },
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            footer = footer(),
+        )
+
+    fun createBlogOverviewViewModel(
+        page: Page<Fragment>,
+        isHtmx: Boolean,
+        basePath: String = "/blog",
+    ): BlogOverviewViewModel =
+        BlogOverviewViewModel(
+            fragments = page.items.map { createFragmentViewModel(it, isHtmx) },
+            currentPage = page.currentPage,
+            totalPages = page.totalPages,
+            hasNext = page.hasNext,
+            hasPrevious = page.hasPrevious,
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            pagination = pagination(page.currentPage, page.totalPages, basePath),
+            footer = footer(),
+        )
+
+    fun createTagViewModel(
+        tag: String,
+        page: Page<Fragment>,
+        isHtmx: Boolean,
+    ): TagViewModel =
+        TagViewModel(
+            tag = tag,
+            fragments = page.items.map { createFragmentViewModel(it, isHtmx) },
+            currentPage = page.currentPage,
+            totalPages = page.totalPages,
+            hasNext = page.hasNext,
+            hasPrevious = page.hasPrevious,
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            pagination = pagination(page.currentPage, page.totalPages, "/blog/tag/$tag"),
+            footer = footer(),
+        )
+
+    fun createCategoryViewModel(
+        category: String,
+        page: Page<Fragment>,
+        isHtmx: Boolean,
+    ): CategoryViewModel =
+        CategoryViewModel(
+            category = category,
+            fragments = page.items.map { createFragmentViewModel(it, isHtmx) },
+            currentPage = page.currentPage,
+            totalPages = page.totalPages,
+            hasNext = page.hasNext,
+            hasPrevious = page.hasPrevious,
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            pagination = pagination(page.currentPage, page.totalPages, "/blog/category/$category"),
+            footer = footer(),
+        )
+
+    fun createAuthorPageViewModel(
+        slug: String,
+        page: Page<Fragment>,
+        author: AuthorViewModel?,
+        isHtmx: Boolean,
+    ): AuthorPageViewModel =
+        AuthorPageViewModel(
+            authorSlug = slug,
+            authorName = author?.name,
+            author = author,
+            fragments = page.items.map { createFragmentViewModel(it, isHtmx) },
+            currentPage = page.currentPage,
+            totalPages = page.totalPages,
+            hasNext = page.hasNext,
+            hasPrevious = page.hasPrevious,
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            pagination = pagination(page.currentPage, page.totalPages, "/blog/author/$slug"),
+            footer = footer(),
+        )
+
+    fun createSearchViewModel(
+        query: String,
+        results: List<SearchResult>,
+        isHtmx: Boolean,
+    ): SearchViewModel =
+        SearchViewModel(
+            query = query,
+            results = results.map { createFragmentViewModel(it.fragment, isHtmx) },
+            siteTitle = siteTitle,
+            navigationMenu = nav(),
+            footer = footer(),
+            searchForm = searchForm(),
+        )
+
+    fun createArchiveViewModel(
+        type: String,
+        year: String,
+        month: String?,
+        fragments: List<Fragment>,
+        isHtmx: Boolean,
+        yearInt: Int,
+        monthInt: Int?,
+    ): ArchiveViewModel =
+        ArchiveViewModel(
+            type = type,
+            year = year,
+            month = month,
+            fragments = fragments.map { createFragmentViewModel(it, isHtmx) },
+            siteTitle = siteTitle,
+            navigationMenu = nav(),
+            footer = footer(),
+            archiveYearLinks = generateArchiveYearLinks(currentYear = yearInt),
+            archiveMonthLinks = monthInt?.let { generateArchiveMonthLinks(year = yearInt, currentMonth = it) },
+            archiveBreadcrumbs = generateArchiveBreadcrumbs(currentYear = yearInt, currentMonth = monthInt),
+        )
+
     fun close() {
         searchEngine?.close()
     }

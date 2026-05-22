@@ -972,12 +972,9 @@ This document outlines planned features and enhancements for the Fragments proje
   - Impact: Faster debugging — see all failures at once instead of fix/re-run cycles
   - Estimation: 30 minutes
 
-- [ ] **7. Evaluate http4k-testing-approval for golden file testing**
-  - Current: Stub template renderer prevents testing of actual rendered HTML output
-  - Goal: Switch to a real template renderer with test fixtures; approve golden HTML files
-  - Impact: Catches rendering regressions; verifies full output, not just status codes
-  - Estimation: 3-4 hours
-  - Note: Requires creating test template files and setting up a test renderer; higher effort than other items
+- [x] **7. Evaluate http4k-testing-approval for golden file testing**
+  - Verdict: **Skip** — autocomplete JSON responses are date/timestamp-dependent, making golden files brittle. Current explicit assertions (`assertTrue(body.contains(...))`) are more resilient and equally effective. HTML routes use a stub renderer, so golden files would just contain "Stub template". Not worth the maintenance cost.
+  - Estimation: Evaluated 2026-05-22
 
 - **Total Features:** 64
 - **Completed Features:** 16 (25.0%)
