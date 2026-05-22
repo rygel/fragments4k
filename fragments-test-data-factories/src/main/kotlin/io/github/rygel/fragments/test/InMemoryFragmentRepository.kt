@@ -67,8 +67,7 @@ class InMemoryFragmentRepository : FragmentRepository {
                 it.date?.monthValue == month.toIntOrNull()
         }
 
-    override suspend fun getByTag(tag: String): List<Fragment> =
-        fragments.filter { f -> f.tags.any { it.equals(tag, ignoreCase = true) } }
+    override suspend fun getByTag(tag: String): List<Fragment> = fragments.filter { f -> f.tags.any { it.equals(tag, ignoreCase = true) } }
 
     override suspend fun getByCategory(category: String): List<Fragment> =
         fragments.filter { f -> f.categories.any { it.equals(category, ignoreCase = true) } }
@@ -162,12 +161,13 @@ class InMemoryFragmentRepository : FragmentRepository {
         }
 
     override suspend fun expireFragments(threshold: LocalDateTime): List<Result<Fragment>> {
-        val toExpire = fragments.filter {
-            val expiry = it.expiryDate
-            it.status == FragmentStatus.PUBLISHED &&
-                expiry != null &&
-                expiry.isBefore(threshold)
-        }
+        val toExpire =
+            fragments.filter {
+                val expiry = it.expiryDate
+                it.status == FragmentStatus.PUBLISHED &&
+                    expiry != null &&
+                    expiry.isBefore(threshold)
+            }
         return toExpire.map { updateFragmentStatus(it.slug, FragmentStatus.EXPIRED, false, null, "Expired by threshold") }
     }
 

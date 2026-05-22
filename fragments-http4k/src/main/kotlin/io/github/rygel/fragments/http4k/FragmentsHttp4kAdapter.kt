@@ -220,15 +220,16 @@ class FragmentsHttp4kAdapter(
         return runBlocking {
             val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
             val fragments = engine.getByYear(yearInt)
-            val vm = engine.createArchiveViewModel(
-                type = "year",
-                year = year,
-                month = null,
-                fragments = fragments,
-                isHtmx = isHtmxRequest(request),
-                yearInt = yearInt,
-                monthInt = null,
-            )
+            val vm =
+                engine.createArchiveViewModel(
+                    type = "year",
+                    year = year,
+                    month = null,
+                    fragments = fragments,
+                    isHtmx = isHtmxRequest(request),
+                    yearInt = yearInt,
+                    monthInt = null,
+                )
             renderResponse(Http4kViewModel(FragmentTemplates.ARCHIVE, vm))
         }
     }
@@ -240,15 +241,16 @@ class FragmentsHttp4kAdapter(
             val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
             val monthInt = month.toIntOrNull() ?: throw IllegalArgumentException("Invalid month")
             val fragments = engine.getByYearMonth(yearInt, monthInt)
-            val vm = engine.createArchiveViewModel(
-                type = "year-month",
-                year = year,
-                month = month,
-                fragments = fragments,
-                isHtmx = isHtmxRequest(request),
-                yearInt = yearInt,
-                monthInt = monthInt,
-            )
+            val vm =
+                engine.createArchiveViewModel(
+                    type = "year-month",
+                    year = year,
+                    month = month,
+                    fragments = fragments,
+                    isHtmx = isHtmxRequest(request),
+                    yearInt = yearInt,
+                    monthInt = monthInt,
+                )
             renderResponse(Http4kViewModel(FragmentTemplates.ARCHIVE, vm))
         }
     }
@@ -267,8 +269,7 @@ class FragmentsHttp4kAdapter(
         }
     }
 
-    private fun isHtmxRequest(request: Request): Boolean =
-        engine.isHtmxRequest(request.header(FragmentViewModel.HTMX_REQUEST_HEADER))
+    private fun isHtmxRequest(request: Request): Boolean = engine.isHtmxRequest(request.header(FragmentViewModel.HTMX_REQUEST_HEADER))
 
     private fun renderResponse(viewModel: ViewModel): Response {
         val rendered = renderer(viewModel)

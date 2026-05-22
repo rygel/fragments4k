@@ -94,7 +94,7 @@ class FragmentParser(
         fun parseFaqEntries(frontMatter: Map<String, Any>): List<FaqEntry> {
             val faqField = frontMatter["faq"] ?: return emptyList()
             return when (faqField) {
-                is List<*> ->
+                is List<*> -> {
                     faqField.mapNotNull { item ->
                         if (item is Map<*, *>) {
                             val question = item["q"]?.toString()
@@ -104,36 +104,43 @@ class FragmentParser(
                             null
                         }
                     }
+                }
 
-                else -> emptyList()
+                else -> {
+                    emptyList()
+                }
             }
         }
 
         fun parseLanguagesMap(frontMatter: Map<String, Any>): Map<String, String> {
             val languagesField = frontMatter["languages"]
             return when (languagesField) {
-                is Map<*, *> ->
+                is Map<*, *> -> {
                     languagesField
                         .mapNotNull { (k, v) ->
                             k?.toString()?.let { key -> v?.toString()?.let { value -> key to value } }
                         }.toMap()
+                }
 
-                else -> emptyMap()
+                else -> {
+                    emptyMap()
+                }
             }
         }
 
         fun parseStatusChangeHistory(frontMatter: Map<String, Any>): List<StatusChangeHistory> {
             val historyField = frontMatter["statusChangeHistory"] ?: return emptyList()
             return when (historyField) {
-                is List<*> ->
+                is List<*> -> {
                     historyField.mapNotNull { item ->
                         if (item is Map<*, *>) {
                             try {
                                 StatusChangeHistory(
                                     fromStatus = FragmentStatus.valueOf(item["fromStatus"]?.toString() ?: ""),
                                     toStatus = FragmentStatus.valueOf(item["toStatus"]?.toString() ?: ""),
-                                    changedAt = item["changedAt"]?.toString()?.let { LocalDateTime.parse(it) }
-                                        ?: LocalDateTime.now(),
+                                    changedAt =
+                                        item["changedAt"]?.toString()?.let { LocalDateTime.parse(it) }
+                                            ?: LocalDateTime.now(),
                                     changedBy = item["changedBy"]?.toString(),
                                     reason = item["reason"]?.toString(),
                                 )
@@ -148,8 +155,11 @@ class FragmentParser(
                             null
                         }
                     }
+                }
 
-                else -> emptyList()
+                else -> {
+                    emptyList()
+                }
             }
         }
     }
