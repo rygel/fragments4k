@@ -76,6 +76,13 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      - name: Cache OWASP NVD database
+        uses: actions/cache@8e12a8065d4b11b4d9c35beaa1a6b7af95bcc6af # v5.0.2
+        with:
+          path: ~/.dependency-check
+          key: dependency-check-${{ hashFiles('**/pom.xml') }}
+          restore-keys: dependency-check-
+
       - name: Install modules
         run: mvn install -DskipTests -T 4
 
