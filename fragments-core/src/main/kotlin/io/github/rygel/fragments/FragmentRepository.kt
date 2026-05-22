@@ -67,8 +67,10 @@ interface FragmentRepository {
      *
      * The transition is validated against the lifecycle state machine unless
      * [force] is `true`. On success the updated [Fragment] is returned; on
-     * failure (fragment not found, invalid transition, I/O error) a [Result.failure]
-     * is returned — never throws.
+     * failure a [Result.failure] containing a [FragmentError] subtype is
+     * returned — never throws. Specific failures: [FragmentError.NotFound],
+     * [FragmentError.InvalidTransition], [FragmentError.IoError],
+     * [FragmentError.ReadOnly].
      *
      * @param slug Identifies the fragment to update.
      * @param status The target [FragmentStatus].
