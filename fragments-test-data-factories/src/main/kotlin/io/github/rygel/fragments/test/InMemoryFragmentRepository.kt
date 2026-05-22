@@ -3,6 +3,7 @@ package io.github.rygel.fragments.test
 import io.github.rygel.fragments.ContentRelationshipGenerator
 import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
+import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentRepository
 import io.github.rygel.fragments.FragmentRevision
 import io.github.rygel.fragments.FragmentStatus
@@ -90,13 +91,11 @@ class InMemoryFragmentRepository : FragmentRepository {
         reason: String?,
     ): Result<Fragment> {
         val index = fragments.indexOfFirst { it.slug == slug }
-        if (index == -1) return Result.failure(IllegalArgumentException("Fragment not found: $slug"))
+        if (index == -1) return Result.failure(FragmentError.NotFound(slug))
         val current = fragments[index]
         if (!force && !FragmentStatus.canTransition(current.status, status)) {
             return Result.failure(
-                IllegalStateException(
-                    "Invalid transition from ${current.status} to $status for fragment $slug",
-                ),
+                FragmentError.InvalidTransition(from = current.status, to = status, slug = slug),
             )
         }
         val updated = current.copy(status = status)
@@ -152,7 +151,7 @@ class InMemoryFragmentRepository : FragmentRepository {
         slugs.map { slug ->
             val index = fragments.indexOfFirst { it.slug == slug }
             if (index == -1) {
-                Result.failure(IllegalArgumentException("Fragment not found: $slug"))
+                Result.failure(FragmentError.NotFound(slug))
             } else {
                 val updated = fragments[index].copy(status = FragmentStatus.SCHEDULED, publishDate = publishDate)
                 fragments[index] = updated
@@ -191,7 +190,7 @@ class InMemoryFragmentRepository : FragmentRepository {
         slug: String,
         changedBy: String?,
         reason: String?,
-    ): Result<FragmentRevision> = Result.failure(UnsupportedOperationException())
+    ): Result<FragmentRevision> = Result.failure(FragmentError.ReadOnly("InMemoryFragmentRepository does not support revisions"))
 
     override suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> = emptyList()
 
@@ -200,7 +199,7 @@ class InMemoryFragmentRepository : FragmentRepository {
         revisionId: String,
         changedBy: String?,
         reason: String?,
-    ): Result<Fragment> = Result.failure(UnsupportedOperationException())
+    ): Result<Fragment> = Result.failure(FragmentError.ReadOnly("InMemoryFragmentRepository does not support revisions"))
 }
 
 fun createTestFragment(
