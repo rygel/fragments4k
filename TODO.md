@@ -933,9 +933,51 @@ This document outlines planned features and enhancements for the Fragments proje
   - Technical: Extract examples into compilable sample modules or snippet tests, run them with Maven Surefire, and fail CI on stale constructor calls or missing imports
   - Estimation: 3-5 days
 
----
+### http4k Test Architecture & Feature Adoption
 
-## 📊 Summary Statistics
+- [x] **1. Eliminate per-test Lucene re-indexing**
+  - Current: Autocomplete tests add fragments then call `runBlocking { searchEngine.index() }` per test method
+  - Goal: Add all autocomplete test fragments once in `@BeforeEach` and index once; remove per-test `index()` calls
+  - Impact: Eliminates 5 redundant index rebuilds; each autocomplete test becomes a simple assertion
+  - Estimation: 1 hour
+  - Status: Completed 2026-05-22
+
+- [ ] **2. Add edge case and error path tests**
+  - Current: No test for POST to GET-only endpoints, deep path traversal, empty slugs, or malformed queries
+  - Goal: Cover missing error paths (405 Method Not Allowed, 404 for traversal attacks, injection attempts)
+  - Impact: Catches routing regressions and security edge cases
+  - Estimation: 1-2 hours
+
+- [ ] **3. Verify security headers on every response**
+  - Current: Security filter attaches CSP, X-Content-Type-Options, etc. but no test verifies they're present
+  - Goal: Single parameterized test asserting all routes return required security headers
+  - Impact: Catches security filter regressions
+  - Estimation: 30 minutes
+
+- [ ] **4. Adopt http4k-testing-hamkrest for response assertions**
+  - Current: Uses `assertEquals(Status.OK, response.status)` — verbose, limited failure messages
+  - Goal: Use Hamkrest matchers: `assertThat(response, hasStatus(OK))`, `hasHeader()`, `hasBody()`
+  - Impact: More readable assertions with better failure diagnostics; Zero behavior change
+  - Estimation: 1 hour
+
+- [ ] **5. Split @BeforeEach into @Nested test groups**
+  - Current: Single `@BeforeEach` creates the full engine stack (static + blog + Lucene) for every test
+  - Goal: Use `@Nested` classes so search-only tests pay Lucene cost, route-only tests skip it
+  - Impact: Faster test suite; clearer grouping of related tests
+  - Estimation: 2-3 hours
+
+- [ ] **6. Use assertAll for grouped assertions**
+  - Current: Sequential asserts fail at first failure, hiding subsequent failures
+  - Goal: Use `assertAll` to report all assertion failures in a single test run
+  - Impact: Faster debugging — see all failures at once instead of fix/re-run cycles
+  - Estimation: 30 minutes
+
+- [ ] **7. Evaluate http4k-testing-approval for golden file testing**
+  - Current: Stub template renderer prevents testing of actual rendered HTML output
+  - Goal: Switch to a real template renderer with test fixtures; approve golden HTML files
+  - Impact: Catches rendering regressions; verifies full output, not just status codes
+  - Estimation: 3-4 hours
+  - Note: Requires creating test template files and setting up a test renderer; higher effort than other items
 
 - **Total Features:** 64
 - **Completed Features:** 16 (25.0%)
@@ -1014,7 +1056,7 @@ When implementing features, consider:
 
 ---
 
-**Last Updated:** 2026-03-05
+**Last Updated:** 2026-05-22
 **Project Version:** 1.0.0-SNAPSHOT
 **Total Features Planned:** 64
 **Completed Features:** 10 (15.6%)

@@ -81,5 +81,11 @@
             <artifactId>javalin-testtools</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>io.github.rygel</groupId>
+            <artifactId>fragments-test-data-factories</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>
