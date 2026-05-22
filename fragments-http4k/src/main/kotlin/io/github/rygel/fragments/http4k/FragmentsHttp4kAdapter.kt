@@ -1,5 +1,6 @@
 package io.github.rygel.fragments.http4k
 
+import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.adapter.ErrorResponse
@@ -34,16 +35,21 @@ class FragmentsHttp4kAdapter(
             { request ->
                 try {
                     next(request)
-                } catch (e: IllegalArgumentException) {
+                } catch (e: FragmentError.ValidationFailed) {
                     logger.warn("Bad request: {}", e.message)
                     Response(Status.BAD_REQUEST)
                         .header("Content-Type", "application/json")
                         .body(json.asFormatString(ErrorResponse.badRequest(e.message ?: "Invalid request")))
-                } catch (e: NoSuchElementException) {
+                } catch (e: FragmentError.NotFound) {
                     logger.warn("Not found: {}", e.message)
                     Response(Status.NOT_FOUND)
                         .header("Content-Type", "application/json")
                         .body(json.asFormatString(ErrorResponse.notFound(e.message ?: "Resource not found")))
+                } catch (e: FragmentError) {
+                    logger.error("Fragment error", e)
+                    Response(Status.INTERNAL_SERVER_ERROR)
+                        .header("Content-Type", "application/json")
+                        .body(json.asFormatString(ErrorResponse.internalError()))
                 } catch (e: Exception) {
                     logger.error("Unhandled exception", e)
                     Response(Status.INTERNAL_SERVER_ERROR)
@@ -103,7 +109,7 @@ class FragmentsHttp4kAdapter(
                 val vm = engine.createContentViewModel(fragment, isHtmxRequest(request))
                 renderResponse(Http4kViewModel(fragment.template, vm))
             } else {
-                throw NoSuchElementException("Page not found: $slug")
+                throw FragmentError.NotFound(slug)
             }
         }
     }
@@ -128,7 +134,7 @@ class FragmentsHttp4kAdapter(
                 val vm = engine.createContentViewModel(fragment, isHtmxRequest(request))
                 renderResponse(Http4kViewModel(fragment.template, vm))
             } else {
-                throw NoSuchElementException("Post not found")
+                throw FragmentError.NotFound(slug)
             }
         }
     }
