@@ -64,6 +64,7 @@ class ClasspathFragmentRepository(
         Thread.currentThread().contextClassLoader
             ?: ClasspathFragmentRepository::class.java.classLoader,
     private val parser: MarkdownParser = MarkdownParser(),
+    private val fragmentParser: FragmentParser = FragmentParser(baseUrl, urlBuilder),
 ) : FragmentRepository {
     private val logger = LoggerFactory.getLogger(ClasspathFragmentRepository::class.java)
     private val normalizedBase = basePath.trimEnd('/')
@@ -76,10 +77,6 @@ class ClasspathFragmentRepository(
 
     companion object {
         const val INDEX_FILE_NAME = "index.list"
-        private val SLUG_NON_ALPHANUMERIC = Regex("[^a-z0-9\\s-]")
-        private val SLUG_WHITESPACE = Regex("\\s+")
-        private val SLUG_CONSECUTIVE_DASHES = Regex("-+")
-        private val MORE_TAG_PATTERN = Regex("<!--\\s*more\\s*-->", RegexOption.IGNORE_CASE)
     }
 
     override suspend fun getAll(): List<Fragment> = withContext(Dispatchers.IO) { loadFragments() }
@@ -292,89 +289,6 @@ class ClasspathFragmentRepository(
         nameWithoutExtension: String,
     ): Fragment {
         val parsed = parser.parse(content)
-        val frontMatter = parsed.frontMatter
-
-        val title = frontMatter["title"]?.toString() ?: nameWithoutExtension
-        val slug = frontMatter["slug"]?.toString() ?: generateSlug(nameWithoutExtension)
-        val date = MarkdownParser.parseDate(frontMatter["date"])
-        val status =
-            try {
-                FragmentStatus.valueOf(frontMatter["status"]?.toString() ?: "PUBLISHED")
-            } catch (e: IllegalArgumentException) {
-                FragmentStatus.PUBLISHED
-            }
-
-        val fragment =
-            Fragment(
-                title = title,
-                slug = slug,
-                baseUrl = baseUrl,
-                status = status,
-                date = date,
-                publishDate = MarkdownParser.parseDate(frontMatter["publishDate"]),
-                expiryDate = MarkdownParser.parseDate(frontMatter["expiryDate"]),
-                preview = frontMatter["preview"]?.toString() ?: extractPreview(parsed.content),
-                htmlContent = parsed.htmlContent,
-                frontMatter = frontMatter,
-                visible = frontMatter["visible"]?.toString()?.toBooleanStrictOrNull() ?: true,
-                template = frontMatter["template"]?.toString() ?: "default",
-                categories = parseStringList(frontMatter["categories"]),
-                tags = parseStringList(frontMatter["tags"]),
-                order = frontMatter["order"]?.toString()?.toIntOrNull() ?: 0,
-                language = frontMatter["language"]?.toString() ?: "en",
-                image = frontMatter["image"] as? String,
-                author = frontMatter["author"]?.toString(),
-                authorIds = parseStringList(frontMatter["authorIds"]),
-                faq = parseFaqEntries(frontMatter),
-                seriesSlug = frontMatter["series"]?.toString(),
-                seriesPart = frontMatter["seriesPart"]?.toString()?.toIntOrNull(),
-                seriesTitle = frontMatter["seriesTitle"]?.toString(),
-            )
-        return if (urlBuilder != null) fragment.copy(resolvedUrl = urlBuilder(fragment)) else fragment
-    }
-
-    private fun generateSlug(name: String): String =
-        name
-            .lowercase()
-            .replace(SLUG_NON_ALPHANUMERIC, "")
-            .replace(SLUG_WHITESPACE, "-")
-            .replace(SLUG_CONSECUTIVE_DASHES, "-")
-
-    private fun extractPreview(content: String): String {
-        val moreTag = MORE_TAG_PATTERN.find(content)
-        return when {
-            moreTag != null -> content.substring(0, moreTag.range.first)
-            content.length > 200 -> content.substring(0, 200) + "..."
-            else -> content
-        }
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun parseStringList(value: Any?): List<String> =
-        when (value) {
-            is List<*> -> value.mapNotNull { it?.toString() }
-            is String -> value.split(",").map { it.trim() }
-            else -> emptyList()
-        }
-
-    private fun parseFaqEntries(frontMatter: Map<String, Any>): List<FaqEntry> {
-        val faqField = frontMatter["faq"] ?: return emptyList()
-        return when (faqField) {
-            is List<*> -> {
-                faqField.mapNotNull { item ->
-                    if (item is Map<*, *>) {
-                        val q = item["q"]?.toString()
-                        val a = item["a"]?.toString()
-                        if (q != null && a != null) FaqEntry(q, a) else null
-                    } else {
-                        null
-                    }
-                }
-            }
-
-            else -> {
-                emptyList()
-            }
-        }
+        return fragmentParser.parse(parsed.frontMatter, parsed.content, parsed.htmlContent, nameWithoutExtension)
     }
 }
