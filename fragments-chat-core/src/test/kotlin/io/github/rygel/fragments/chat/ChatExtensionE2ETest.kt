@@ -2,7 +2,7 @@ package io.github.rygel.fragments.chat
 
 import io.github.rygel.fragments.FileSystemFragmentRepository
 import io.github.rygel.fragments.MarkdownParser
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -48,7 +48,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testChatBlockRendersToContainerHtml() =
-        runBlocking {
+        runTest {
             write(
                 "getting-started.md",
                 """
@@ -83,7 +83,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testSurroundingMarkdownNotAffectedByChatBlock() =
-        runBlocking {
+        runTest {
             write(
                 "mixed-content.md",
                 """
@@ -122,7 +122,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testFrontMatterParsedCorrectlyWithChatBlock() =
-        runBlocking {
+        runTest {
             write(
                 "annotated-article.md",
                 """
@@ -160,7 +160,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testMultipleChatBlocksInOneDocumentAllRender() =
-        runBlocking {
+        runTest {
             write(
                 "multi-chat.md",
                 """
@@ -198,7 +198,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testMultipleTurnsWithinSingleChatBlockAllRender() =
-        runBlocking {
+        runTest {
             write(
                 "long-chat.md",
                 """
@@ -226,7 +226,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testKotlinFencedBlockRendersAsCodeNotChat() =
-        runBlocking {
+        runTest {
             write(
                 "code-article.md",
                 """
@@ -249,7 +249,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testDocumentWithNoChatBlocksRendersNormally() =
-        runBlocking {
+        runTest {
             write(
                 "plain-article.md",
                 """
@@ -276,7 +276,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testGetAllReturnsFragmentWithChatContent() =
-        runBlocking {
+        runTest {
             write(
                 "listed.md",
                 """
@@ -299,7 +299,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testGetAllVisibleExcludesDraftsRegardlessOfChatContent() =
-        runBlocking {
+        runTest {
             write(
                 "draft-chat.md",
                 """
@@ -321,7 +321,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testGetByTagWorksForFragmentContainingChatBlock() =
-        runBlocking {
+        runTest {
             write(
                 "tagged-chat.md",
                 """
@@ -350,7 +350,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testCustomUserSpeakerNamesAppliedEndToEnd() =
-        runBlocking {
+        runTest {
             val customRepo =
                 FileSystemFragmentRepository(
                     basePath = contentDir.toString(),
@@ -389,7 +389,7 @@ class ChatExtensionE2ETest {
 
     @Test
     fun testGetBySlugReturnsNullForNonExistentSlug() =
-        runBlocking {
+        runTest {
             assertNull(repository.getBySlug("does-not-exist"))
         }
 

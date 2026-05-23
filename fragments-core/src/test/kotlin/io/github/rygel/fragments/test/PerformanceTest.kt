@@ -3,7 +3,7 @@ package io.github.rygel.fragments.test
 import io.github.rygel.fragments.Fragment
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import java.time.LocalDateTime
@@ -51,7 +51,7 @@ class PerformanceTest {
         val iterations = 100
         val start = System.currentTimeMillis()
 
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
 
             repeat(iterations) {
@@ -149,7 +149,7 @@ class PerformanceTest {
         val fragmentsPerThread = 100
         val start = System.currentTimeMillis()
 
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
 
             val deferred =

@@ -1,6 +1,6 @@
 package io.github.rygel.fragments
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -47,7 +47,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun saveRevisionCreatesFileAndReturnsRevision() =
-        runBlocking {
+        runTest {
             val fragment = createFragment()
             val revision = repository.saveRevision(fragment, "author", "initial version")
 
@@ -65,7 +65,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun saveRevisionCreatesRevisionsDirectory() =
-        runBlocking {
+        runTest {
             val fragment = createFragment()
             repository.saveRevision(fragment)
 
@@ -76,7 +76,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun saveRevisionUpdatesIndexFile() =
-        runBlocking {
+        runTest {
             val fragment = createFragment()
             repository.saveRevision(fragment)
 
@@ -88,7 +88,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun saveRevisionFirstVersionHasNoPreviousRevisionId() =
-        runBlocking {
+        runTest {
             val fragment = createFragment()
             val revision = repository.saveRevision(fragment)
 
@@ -98,7 +98,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun deleteRevisionsReturnsZeroForUnknownSlug() =
-        runBlocking {
+        runTest {
             val count = repository.deleteRevisions("unknown")
 
             assertEquals(0, count)
@@ -106,7 +106,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun revertToRevisionFailsForUnknownRevision() =
-        runBlocking {
+        runTest {
             val result = repository.revertToRevision("test-post", "nonexistent")
 
             assertTrue(result.isFailure)
@@ -114,13 +114,13 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun getRevisionCountReturnsZeroForUnknownSlug() =
-        runBlocking {
+        runTest {
             assertEquals(0, repository.getRevisionCount("unknown"))
         }
 
     @Test
     fun getRevisionReturnsNullForUnknownId() =
-        runBlocking {
+        runTest {
             val result = repository.getRevision("nonexistent")
 
             assertNull(result)
@@ -128,7 +128,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun getLatestRevisionReturnsNullForUnknownSlug() =
-        runBlocking {
+        runTest {
             val result = repository.getLatestRevision("unknown")
 
             assertNull(result)
@@ -154,7 +154,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun saveRevisionRejectsPathTraversalSlug() {
-        runBlocking {
+        runTest {
             val fragment = createFragment(slug = "../../etc/passwd")
             assertThrows<IllegalArgumentException> {
                 repository.saveRevision(fragment)
@@ -164,7 +164,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun saveRevisionRejectsBlankSlug() {
-        runBlocking {
+        runTest {
             val fragment = createFragment(slug = "")
             assertThrows<IllegalArgumentException> {
                 repository.saveRevision(fragment)
@@ -174,7 +174,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun getRevisionsRejectsPathTraversalSlug() {
-        runBlocking {
+        runTest {
             assertThrows<IllegalArgumentException> {
                 repository.getRevisions("../../etc")
             }
@@ -183,7 +183,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun deleteRevisionsRejectsPathTraversalSlug() {
-        runBlocking {
+        runTest {
             assertThrows<IllegalArgumentException> {
                 repository.deleteRevisions("../secret")
             }
@@ -192,7 +192,7 @@ class FileSystemFragmentRevisionRepositoryTest {
 
     @Test
     fun getRevisionCountRejectsPathTraversalSlug() {
-        runBlocking {
+        runTest {
             assertThrows<IllegalArgumentException> {
                 repository.getRevisionCount("../../etc")
             }

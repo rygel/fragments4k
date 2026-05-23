@@ -1,6 +1,6 @@
 package io.github.rygel.fragments
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -24,14 +24,14 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testLoadsAllFragmentsListedInIndex() =
-        runBlocking {
+        runTest {
             val all = repository.getAll()
             assertEquals(8, all.size)
         }
 
     @Test
     fun testReturnsEmptyListWhenIndexFileIsMissing() =
-        runBlocking {
+        runTest {
             val repo = ClasspathFragmentRepository(basePath = "nonexistent-directory")
             val all = repo.getAll()
             assertTrue(all.isEmpty())
@@ -39,7 +39,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testSkipsCommentedAndBlankLinesInIndex() =
-        runBlocking {
+        runTest {
             // The index for this test has 8 real entries; comments/blanks would cause extras
             val all = repository.getAll()
             assertEquals(8, all.size)
@@ -49,7 +49,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetAllVisibleReturnsOnlyPublishedNonExpiredFragments() =
-        runBlocking {
+        runTest {
             val visible = repository.getAllVisible()
             val slugs = visible.map { it.slug }
             assertTrue(slugs.contains("published-post"), "published-post should be visible")
@@ -59,28 +59,28 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetAllVisibleExcludesDraftFragments() =
-        runBlocking {
+        runTest {
             val visible = repository.getAllVisible()
             assertTrue(visible.none { it.slug == "draft-post" }, "draft-post must not be visible")
         }
 
     @Test
     fun testGetAllVisibleExcludesFragmentsWithPastExpiryDate() =
-        runBlocking {
+        runTest {
             val visible = repository.getAllVisible()
             assertTrue(visible.none { it.slug == "expired-post" }, "expired-post must not be visible")
         }
 
     @Test
     fun testGetAllVisibleExcludesScheduledFragmentsWithFuturePublishDate() =
-        runBlocking {
+        runTest {
             val visible = repository.getAllVisible()
             assertTrue(visible.none { it.slug == "scheduled-post" }, "scheduled-post must not be visible")
         }
 
     @Test
     fun testGetAllVisibleReturnsFragmentsSortedByDateDescending() =
-        runBlocking {
+        runTest {
             val visible = repository.getAllVisible().filter { it.date != null }
             val dates = visible.map { it.date!! }
             assertEquals(dates.sortedDescending(), dates, "fragments must be sorted newest-first")
@@ -90,7 +90,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetBySlugReturnsCorrectFragment() =
-        runBlocking {
+        runTest {
             val fragment = repository.getBySlug("published-post")
             assertNotNull(fragment)
             assertEquals("Published Post", fragment!!.title)
@@ -98,7 +98,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetBySlugReturnsNullForUnknownSlug() =
-        runBlocking {
+        runTest {
             val fragment = repository.getBySlug("does-not-exist")
             assertNull(fragment)
         }
@@ -107,7 +107,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByTagReturnsFragmentsWithMatchingTag() =
-        runBlocking {
+        runTest {
             val results = repository.getByTag("kotlin")
             val slugs = results.map { it.slug }
             assertTrue(slugs.contains("published-post"))
@@ -117,7 +117,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByTagIsCaseInsensitive() =
-        runBlocking {
+        runTest {
             val lower = repository.getByTag("kotlin")
             val upper = repository.getByTag("KOTLIN")
             assertEquals(lower.map { it.slug }.sorted(), upper.map { it.slug }.sorted())
@@ -125,7 +125,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByTagReturnsEmptyListForUnknownTag() =
-        runBlocking {
+        runTest {
             val results = repository.getByTag("nonexistent-tag")
             assertTrue(results.isEmpty())
         }
@@ -134,7 +134,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByCategoryReturnsFragmentsInMatchingCategory() =
-        runBlocking {
+        runTest {
             val results = repository.getByCategory("kotlin")
             val slugs = results.map { it.slug }
             assertTrue(slugs.contains("published-post"))
@@ -143,7 +143,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByCategoryIsCaseInsensitive() =
-        runBlocking {
+        runTest {
             val lower = repository.getByCategory("education")
             val upper = repository.getByCategory("EDUCATION")
             assertEquals(lower.map { it.slug }.sorted(), upper.map { it.slug }.sorted())
@@ -153,7 +153,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByStatusReturnsOnlyFragmentsWithMatchingStatus() =
-        runBlocking {
+        runTest {
             val drafts = repository.getByStatus(FragmentStatus.DRAFT)
             assertEquals(1, drafts.size)
             assertEquals("draft-post", drafts.first().slug)
@@ -161,7 +161,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByStatusReturnsScheduledFragments() =
-        runBlocking {
+        runTest {
             val scheduled = repository.getByStatus(FragmentStatus.SCHEDULED)
             assertEquals(1, scheduled.size)
             assertEquals("scheduled-post", scheduled.first().slug)
@@ -171,14 +171,14 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByAuthorReturnsFragmentsMatchingAuthorId() =
-        runBlocking {
+        runTest {
             val results = repository.getByAuthor("alex")
             assertTrue(results.any { it.slug == "published-post" })
         }
 
     @Test
     fun testGetByAuthorReturnsEmptyForUnknownAuthor() =
-        runBlocking {
+        runTest {
             val results = repository.getByAuthor("unknown-author")
             assertTrue(results.isEmpty())
         }
@@ -187,21 +187,21 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testFragmentHasCorrectTitleFromFrontMatter() =
-        runBlocking {
+        runTest {
             val fragment = repository.getBySlug("published-post")!!
             assertEquals("Published Post", fragment.title)
         }
 
     @Test
     fun testFragmentHasCorrectTemplateFromFrontMatter() =
-        runBlocking {
+        runTest {
             val fragment = repository.getBySlug("published-post")!!
             assertEquals("blog", fragment.template)
         }
 
     @Test
     fun testFragmentHasCorrectTagsFromFrontMatter() =
-        runBlocking {
+        runTest {
             val fragment = repository.getBySlug("published-post")!!
             assertTrue(fragment.tags.contains("kotlin"))
             assertTrue(fragment.tags.contains("jvm"))
@@ -209,7 +209,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testFragmentHasCorrectCategoriesFromFrontMatter() =
-        runBlocking {
+        runTest {
             val fragment = repository.getBySlug("published-post")!!
             assertTrue(fragment.categories.contains("tech"))
             assertTrue(fragment.categories.contains("kotlin"))
@@ -217,7 +217,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testFragmentHtmlContentRenderedFromMarkdown() =
-        runBlocking {
+        runTest {
             val fragment = repository.getBySlug("published-post")!!
             assertTrue(fragment.htmlContent.contains("<h1>"), "content should be rendered HTML")
             assertTrue(fragment.htmlContent.contains("Published Post"))
@@ -225,7 +225,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testFragmentPreviewExtractedUpToMoreTag() =
-        runBlocking {
+        runTest {
             val fragment = repository.getBySlug("published-post")!!
             assertTrue(fragment.preview.contains("published post"), "preview should contain text before more tag")
             assertTrue(!fragment.preview.contains("Full content"), "preview must not include content after more tag")
@@ -233,7 +233,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetAllReturnsFragmentsSortedByOrder() =
-        runBlocking {
+        runTest {
             val all = repository.getAll()
             val withOrder = all.filter { it.slug in listOf("ordered-first", "ordered-last") }
             assertEquals("ordered-first", withOrder.first().slug)
@@ -244,14 +244,14 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testDefaultUrlUsesBaseUrlAndSlug() =
-        runBlocking {
+        runTest {
             val fragment = repository.getBySlug("published-post")!!
             assertEquals("/blog/published-post", fragment.url)
         }
 
     @Test
     fun testUrlBuilderOverridesDefaultUrl() =
-        runBlocking {
+        runTest {
             val repo =
                 ClasspathFragmentRepository(
                     basePath = "test-classpath-fragments",
@@ -266,7 +266,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByYearMonthAndSlugReturnsMatchingFragment() =
-        runBlocking {
+        runTest {
             val fragment = repository.getByYearMonthAndSlug("2024", "3", "published-post")
             assertNotNull(fragment)
             assertEquals("Published Post", fragment!!.title)
@@ -274,7 +274,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetByYearMonthAndSlugReturnsNullForWrongMonth() =
-        runBlocking {
+        runTest {
             val fragment = repository.getByYearMonthAndSlug("2024", "12", "published-post")
             assertNull(fragment)
         }
@@ -283,7 +283,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testGetScheduledFragmentsDueReturnsNothingForFarFutureThreshold() =
-        runBlocking {
+        runTest {
             val due =
                 repository.getScheduledFragmentsDueForPublication(
                     java.time.LocalDateTime.now(),
@@ -295,7 +295,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testReloadReReadsFragmentsFromClasspath() =
-        runBlocking {
+        runTest {
             repository.getAll() // prime cache
             repository.reload()
             val all = repository.getAll()
@@ -306,7 +306,7 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testUpdateFragmentStatusReturnsFailure() =
-        runBlocking<Unit> {
+        runTest {
             val result = repository.updateFragmentStatus("published-post", FragmentStatus.ARCHIVED)
             assertTrue(result.isFailure)
             assertTrue(result.exceptionOrNull() is UnsupportedOperationException)
@@ -314,21 +314,21 @@ class ClasspathFragmentRepositoryTest {
 
     @Test
     fun testCreateRevisionReturnsFailure() =
-        runBlocking {
+        runTest {
             val result = repository.createRevision("published-post")
             assertTrue(result.isFailure)
         }
 
     @Test
     fun testGetFragmentRevisionsReturnsEmptyList() =
-        runBlocking {
+        runTest {
             val revisions = repository.getFragmentRevisions("published-post")
             assertTrue(revisions.isEmpty())
         }
 
     @Test
     fun testRevertToRevisionReturnsFailure() =
-        runBlocking {
+        runTest {
             val result = repository.revertToRevision("published-post", "any-revision-id")
             assertTrue(result.isFailure)
         }

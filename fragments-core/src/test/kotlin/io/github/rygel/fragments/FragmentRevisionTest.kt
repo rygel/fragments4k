@@ -2,7 +2,7 @@ package io.github.rygel.fragments
 
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
 import io.github.rygel.fragments.test.InMemoryFragmentRevisionRepository as TestInMemoryFragmentRevisionRepository
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -23,7 +23,7 @@ class FragmentRevisionTest {
 
     @Test
     fun fragmentRevisionHasCorrectProperties() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -51,7 +51,7 @@ class FragmentRevisionTest {
 
     @Test
     fun saveRevisionIncrementsVersion() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -77,7 +77,7 @@ class FragmentRevisionTest {
 
     @Test
     fun getRevisionsReturnsAllRevisionsForFragment() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -103,7 +103,7 @@ class FragmentRevisionTest {
 
     @Test
     fun getRevisionByIdReturnsCorrectRevision() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -127,7 +127,7 @@ class FragmentRevisionTest {
 
     @Test
     fun getLatestRevisionReturnsMostRecent() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -152,7 +152,7 @@ class FragmentRevisionTest {
 
     @Test
     fun getRevisionAtVersionReturnsCorrectVersion() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -177,7 +177,7 @@ class FragmentRevisionTest {
 
     @Test
     fun revertToRevisionCreatesCorrectFragment() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Original Title",
@@ -204,7 +204,7 @@ class FragmentRevisionTest {
 
     @Test
     fun revertToRevisionFailsForInvalidId() =
-        runBlocking {
+        runTest {
             val result = revisionRepository.revertToRevision("test-fragment", "invalid-id", "user2", "Reverting")
             assertTrue(result.isFailure)
             assertTrue(result.exceptionOrNull() is IllegalArgumentException)
@@ -212,7 +212,7 @@ class FragmentRevisionTest {
 
     @Test
     fun deleteRevisionsRemovesAllRevisions() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -238,7 +238,7 @@ class FragmentRevisionTest {
 
     @Test
     fun getRevisionCountReturnsCorrectCount() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -263,7 +263,7 @@ class FragmentRevisionTest {
 
     @Test
     fun getAllRevisionSlugsReturnsAllSlugs() =
-        runBlocking {
+        runTest {
             val fragment1 =
                 Fragment(
                     title = "Test Fragment 1",
@@ -299,7 +299,7 @@ class FragmentRevisionTest {
 
     @Test
     fun deleteRevisionsBeforeRemovesOldRevisions() =
-        runBlocking {
+        runTest {
             val now = LocalDateTime.now()
 
             val fragment =
@@ -331,7 +331,7 @@ class FragmentRevisionTest {
 
     @Test
     fun repositoryCreateRevisionWorks() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -357,7 +357,7 @@ class FragmentRevisionTest {
 
     @Test
     fun repositoryGetFragmentRevisionsWorks() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",
@@ -380,7 +380,7 @@ class FragmentRevisionTest {
 
     @Test
     fun repositoryRevertToRevisionWorks() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Original Title",
@@ -415,7 +415,7 @@ class FragmentRevisionTest {
 
     @Test
     fun revisionRepositoryClearResetsState() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test Fragment",

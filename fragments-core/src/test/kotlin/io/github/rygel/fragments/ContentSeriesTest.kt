@@ -2,7 +2,7 @@ package io.github.rygel.fragments
 
 import io.github.rygel.fragments.test.InMemoryContentSeriesRepository
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -19,14 +19,14 @@ class ContentSeriesTest {
 
     @BeforeEach
     fun setup() =
-        runBlocking {
+        runTest {
             seriesRepository = InMemoryContentSeriesRepository()
             fragmentRepository = InMemoryFragmentRepository()
         }
 
     @Test
     fun testCreateContentSeries() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "kotlin-tutorial",
@@ -50,7 +50,7 @@ class ContentSeriesTest {
 
     @Test
     fun testGetSeriesBySlug() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "spring-boot-guide",
@@ -68,7 +68,7 @@ class ContentSeriesTest {
 
     @Test
     fun testGetActiveSeriesOnlyActive() =
-        runBlocking {
+        runTest {
             seriesRepository.createSeries(
                 ContentSeries(
                     slug = "active-series",
@@ -101,7 +101,7 @@ class ContentSeriesTest {
 
     @Test
     fun testUpdateContentSeries() =
-        runBlocking {
+        runTest {
             val original =
                 ContentSeries(
                     slug = "updatable-series",
@@ -127,7 +127,7 @@ class ContentSeriesTest {
 
     @Test
     fun testDeleteContentSeries() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "deletable-series",
@@ -148,7 +148,7 @@ class ContentSeriesTest {
 
     @Test
     fun testFragmentInSeries() =
-        runBlocking {
+        runTest {
             fragmentRepository.addFragment(
                 Fragment(
                     title = "Tutorial Part 1",
@@ -175,7 +175,7 @@ class ContentSeriesTest {
 
     @Test
     fun testFragmentNotInSeries() =
-        runBlocking {
+        runTest {
             fragmentRepository.addFragment(
                 Fragment(
                     title = "Standalone Post",
@@ -198,7 +198,7 @@ class ContentSeriesTest {
 
     @Test
     fun testGetFragmentsInSeries() =
-        runBlocking {
+        runTest {
             fragmentRepository.addFragment(
                 Fragment(
                     title = "Part 1",
@@ -251,7 +251,7 @@ class ContentSeriesTest {
 
     @Test
     fun testSeriesNavigation() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "navigation-series",
@@ -322,7 +322,7 @@ class ContentSeriesTest {
 
     @Test
     fun testSeriesNavigationFirstPart() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "first-part-series",
@@ -373,7 +373,7 @@ class ContentSeriesTest {
 
     @Test
     fun testSeriesNavigationLastPart() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "last-part-series",
@@ -424,7 +424,7 @@ class ContentSeriesTest {
 
     @Test
     fun testGetNextPartInSeries() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "next-part-series",
@@ -473,7 +473,7 @@ class ContentSeriesTest {
 
     @Test
     fun testGetPreviousPartInSeries() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "prev-part-series",
@@ -522,7 +522,7 @@ class ContentSeriesTest {
 
     @Test
     fun testGetPreviousPartInSeriesFirstPart() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "first-test-series",
@@ -573,7 +573,7 @@ class ContentSeriesTest {
 
     @Test
     fun testSeriesProgress() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "progress-series",
@@ -646,7 +646,7 @@ class ContentSeriesTest {
 
     @Test
     fun testGetSeriesByTag() =
-        runBlocking {
+        runTest {
             seriesRepository.createSeries(
                 ContentSeries(
                     slug = "kotlin-series",
@@ -682,7 +682,7 @@ class ContentSeriesTest {
 
     @Test
     fun testGetSeriesByCategory() =
-        runBlocking {
+        runTest {
             seriesRepository.createSeries(
                 ContentSeries(
                     slug = "programming-series",

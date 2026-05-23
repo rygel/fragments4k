@@ -1,7 +1,7 @@
 package io.github.rygel.fragments.test
 
 import io.github.rygel.fragments.Fragment
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 class FragmentRepositoryDirectTest {
     @Test
     fun simpleGetAllWorks() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -39,7 +39,7 @@ class FragmentRepositoryDirectTest {
 
     @Test
     fun simpleGetBySlugWorks() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -67,7 +67,7 @@ class FragmentRepositoryDirectTest {
 
     @Test
     fun simpleGetByTagWorks() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -96,7 +96,7 @@ class FragmentRepositoryDirectTest {
 
     @Test
     fun simpleGetByCategoryWorks() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -124,7 +124,7 @@ class FragmentRepositoryDirectTest {
 
     @Test
     fun simpleReloadWorks() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =

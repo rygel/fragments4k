@@ -3,7 +3,7 @@ package io.github.rygel.fragments.lucene
 import io.github.rygel.fragments.Fragment
 import io.github.rygel.fragments.FragmentRepository
 import io.github.rygel.fragments.FragmentStatus
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,7 +20,7 @@ class LuceneSearchEngineTest {
 
     @BeforeEach
     fun setUp() =
-        runBlocking {
+        runTest {
             repo = SimpleTestRepository()
             repo.addAll(testFragments())
             engine = LuceneSearchEngine(repo)
@@ -36,7 +36,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testStandardSearchReturnsFragmentWhoseTitleMatches() =
-        runBlocking {
+        runTest {
             val results = engine.search("Kotlin")
             assertTrue(
                 results.any { it.fragment.slug == "kotlin-guide" },
@@ -46,7 +46,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testStandardSearchDoesNotReturnUnrelatedFragment() =
-        runBlocking {
+        runTest {
             val results = engine.search("Kotlin")
             assertFalse(
                 results.any { it.fragment.slug == "cooking-basics" },
@@ -56,7 +56,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testStandardSearchExcludesDraftFragments() =
-        runBlocking {
+        runTest {
             val results = engine.search("draft")
             assertFalse(
                 results.any { it.fragment.slug == "draft-fragment" },
@@ -66,7 +66,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testTitleMatchScoresHigherThanContentOnlyMatch() =
-        runBlocking {
+        runTest {
             // "Kotlin" is in the title of kotlin-guide; java-tutorial only mentions kotlin in content
             val results = engine.search("Kotlin")
             val kotlinIdx = results.indexOfFirst { it.fragment.slug == "kotlin-guide" }
@@ -79,7 +79,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchRespectsMaxResultsLimit() =
-        runBlocking {
+        runTest {
             val results = engine.search(SearchOptions(query = "programming", maxResults = 2))
             assertTrue(results.size <= 2, "Expected at most 2 results, got ${results.size}")
         }
@@ -88,7 +88,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testPhraseSearchReturnsFragmentContainingExactPhrase() =
-        runBlocking {
+        runTest {
             val results = engine.search(SearchOptions(query = "modern programming language", phraseSearch = true))
             assertTrue(
                 results.any { it.fragment.slug == "kotlin-guide" },
@@ -98,7 +98,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testPhraseSearchDoesNotReturnFragmentMissingPhrase() =
-        runBlocking {
+        runTest {
             val results = engine.search(SearchOptions(query = "modern programming language", phraseSearch = true))
             assertFalse(
                 results.any { it.fragment.slug == "cooking-basics" },
@@ -108,7 +108,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSingleWordPhraseSearchReturnsMatchingFragment() =
-        runBlocking {
+        runTest {
             val results = engine.search(SearchOptions(query = "android", phraseSearch = true))
             assertTrue(
                 results.any { it.fragment.slug == "kotlin-guide" },
@@ -120,7 +120,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testFuzzySearchFindsFragmentWithTypoInContent() =
-        runBlocking {
+        runTest {
             // "programing" (one m) is a typo for "programming"
             val results = engine.search(SearchOptions(query = "programing", fuzzySearch = true, fuzzyThreshold = 0.7f))
             assertTrue(results.isNotEmpty(), "Fuzzy search for 'programing' should return results")
@@ -128,7 +128,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testFuzzySearchFindsMatchOnTitle() =
-        runBlocking {
+        runTest {
             // "Kotln" is a typo for "Kotlin" — should still find kotlin-guide via title
             val results = engine.search(SearchOptions(query = "Kotln", fuzzySearch = true, fuzzyThreshold = 0.6f))
             assertTrue(
@@ -141,7 +141,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchByTagReturnsOnlyFragmentsTaggedWithExactTag() =
-        runBlocking {
+        runTest {
             val results = engine.searchByTag("kotlin")
             assertTrue(
                 results.any { it.slug == "kotlin-guide" },
@@ -155,7 +155,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchByTagDoesNotReturnPartialTagMatches() =
-        runBlocking {
+        runTest {
             // Searching for "kot" should NOT return results tagged "kotlin"
             val results = engine.searchByTag("kot")
             assertFalse(
@@ -166,7 +166,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchByTagReturnsEmptyListWhenNoFragmentsHaveTag() =
-        runBlocking {
+        runTest {
             val results = engine.searchByTag("nonexistent-tag")
             assertTrue(results.isEmpty(), "Expected empty list for unknown tag")
         }
@@ -175,7 +175,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchByCategoryReturnsFragmentsInThatCategory() =
-        runBlocking {
+        runTest {
             val results = engine.searchByCategory("recipes")
             assertTrue(
                 results.any { it.slug == "cooking-basics" },
@@ -189,7 +189,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchByCategoryDoesNotReturnPartialCategoryMatches() =
-        runBlocking {
+        runTest {
             val results = engine.searchByCategory("recipe")
             assertFalse(
                 results.any { it.slug == "cooking-basics" },
@@ -199,7 +199,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchByCategoryReturnsEmptyListForUnknownCategory() =
-        runBlocking {
+        runTest {
             val results = engine.searchByCategory("unknown-category")
             assertTrue(results.isEmpty())
         }
@@ -208,7 +208,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testAutocompleteReturnsTitleSuggestionMatchingPrefix() =
-        runBlocking {
+        runTest {
             val suggestions = engine.autocomplete("Kot", limit = 10)
             assertTrue(
                 suggestions.any { it.text == "Kotlin Programming Guide" && it.type == SearchSuggestion.SuggestionType.TITLE },
@@ -218,7 +218,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testAutocompleteReturnsTagSuggestionMatchingPrefix() =
-        runBlocking {
+        runTest {
             val suggestions = engine.autocomplete("kot", limit = 10)
             assertTrue(
                 suggestions.any { it.text == "kotlin" && it.type == SearchSuggestion.SuggestionType.TAG },
@@ -228,28 +228,28 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testAutocompleteReturnsEmptyListForBlankQuery() =
-        runBlocking {
+        runTest {
             val suggestions = engine.autocomplete("", limit = 10)
             assertTrue(suggestions.isEmpty())
         }
 
     @Test
     fun testAutocompleteReturnsEmptyForSingleCharacterPrefix() =
-        runBlocking {
+        runTest {
             val suggestions = engine.autocomplete("k", limit = 10)
             assertTrue(suggestions.isEmpty(), "Single character prefix should be rejected for being too broad")
         }
 
     @Test
     fun testSearchReturnsEmptyForBlankQuery() =
-        runBlocking {
+        runTest {
             val results = engine.search("   ")
             assertTrue(results.isEmpty())
         }
 
     @Test
     fun testSearchReturnsEmptyForOverlongQuery() =
-        runBlocking {
+        runTest {
             val longQuery = "kotlin " + "a".repeat(500)
             val results = engine.search(longQuery)
             assertTrue(results.isEmpty())
@@ -257,14 +257,14 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchClampsNegativeMaxResults() =
-        runBlocking {
+        runTest {
             val results = engine.search("kotlin", maxResults = -1)
             assertTrue(results.isNotEmpty(), "Negative maxResults should be clamped to 1, not cause an error")
         }
 
     @Test
     fun testAutocompleteRespectsLimit() =
-        runBlocking {
+        runTest {
             val suggestions = engine.autocomplete("p", limit = 1)
             assertTrue(suggestions.size <= 1)
         }
@@ -273,7 +273,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testStandardSearchTreatsSpecialCharsAsLiteral() =
-        runBlocking {
+        runTest {
             val results = engine.search(SearchOptions(query = "title:secret OR content:admin"))
             assertTrue(
                 results.isEmpty() || results.none { it.fragment.slug == "cooking-basics" },
@@ -283,7 +283,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testAdvancedModeAcceptsRawQuerySyntax() =
-        runBlocking {
+        runTest {
             val results =
                 engine.search(
                     SearchOptions(
@@ -299,7 +299,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testQueryWithExcessiveTokensIsTruncated() =
-        runBlocking {
+        runTest {
             val longQuery = (1..25).joinToString(" ") { "word$it" }
             val results = engine.search(SearchOptions(query = longQuery))
             assertTrue(results.size <= testFragments().size, "Should not crash with excessive tokens")
@@ -309,7 +309,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchAcrossMultipleRepositoriesReturnsResultsFromBoth() =
-        runBlocking {
+        runTest {
             val repo2 = SimpleTestRepository()
             repo2.addAll(
                 listOf(
@@ -334,7 +334,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testSearchAfterCloseReturnsEmpty() =
-        runBlocking {
+        runTest {
             val repo2 = SimpleTestRepository()
             repo2.addAll(testFragments())
             val engine2 = LuceneSearchEngine(repo2)
@@ -351,7 +351,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testAutocompleteAfterCloseReturnsEmpty() =
-        runBlocking {
+        runTest {
             val repo2 = SimpleTestRepository()
             repo2.addAll(testFragments())
             val engine2 = LuceneSearchEngine(repo2)
@@ -365,7 +365,7 @@ class LuceneSearchEngineTest {
 
     @Test
     fun testIndexAfterCloseIsNoOp() =
-        runBlocking {
+        runTest {
             val repo2 = SimpleTestRepository()
             repo2.addAll(testFragments())
             val engine2 = LuceneSearchEngine(repo2)

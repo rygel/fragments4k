@@ -1,6 +1,6 @@
 package io.github.rygel.fragments.image
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -26,7 +26,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun optimizeCreatesOptimizedImage() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(800, 600)
             val imagePath = testImage.absolutePath
 
@@ -46,7 +46,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun getMetadataReturnsCorrectInfo() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(800, 600)
             val imagePath = testImage.absolutePath
 
@@ -64,7 +64,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun generateResponsiveVariantsCreatesMultipleSizes() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(1920, 1080)
             val imagePath = testImage.absolutePath
 
@@ -97,7 +97,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun maintainAspectRatio() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(800, 600)
             val outputPath = File(tempDir, "optimized.jpg").absolutePath
 
@@ -116,7 +116,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun qualityParameterAffectsSize() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(800, 600)
 
             val highQualityPath = File(tempDir, "high-quality.jpg").absolutePath
@@ -151,7 +151,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun convertFormat() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(800, 600)
             val imagePath = testImage.absolutePath
 
@@ -166,7 +166,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun compress() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(800, 600)
             val imagePath = testImage.absolutePath
 
@@ -181,7 +181,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun optimizeWithPresetOptions() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(800, 600)
             val testImageFile = File(tempDir, "test-preset.jpg")
             testImageFile.writeBytes(createImageData(800, 600))
@@ -198,7 +198,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun optimizeReturnsErrorForInvalidInput() =
-        runBlocking {
+        runTest {
             val invalidPath = File(tempDir, "nonexistent.jpg").absolutePath
 
             val result = optimizer.optimize(invalidPath, ImageResizeOptions())
@@ -208,7 +208,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun generateMediaQueryForDifferentWidths() =
-        runBlocking {
+        runTest {
             val width = 480
             val method = BasicImageOptimizer::class.java.getDeclaredMethod("generateMediaQuery", Int::class.java)
             method.isAccessible = true
@@ -222,7 +222,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun rejectsUnsupportedFormat() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(100, 100)
             val result = optimizer.optimize(testImage.absolutePath, ImageResizeOptions(format = "bmp"))
 
@@ -236,7 +236,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun getMetadataRejectsUnsupportedFormat() =
-        runBlocking {
+        runTest {
             val textFile = File(tempDir, "not-an-image.txt")
             textFile.writeText("this is not an image")
             val result = optimizer.getMetadata(textFile.absolutePath)
@@ -249,7 +249,7 @@ class BasicImageOptimizerTest {
 
     @Test
     fun webpFormatIsRejectedAsUnsupported() =
-        runBlocking {
+        runTest {
             val testImage = createTestImage(100, 100)
             val result = optimizer.optimize(testImage.absolutePath, ImageResizeOptions(format = "webp"))
 

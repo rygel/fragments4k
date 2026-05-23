@@ -8,7 +8,7 @@ import io.github.rygel.fragments.test.InMemoryFragmentRepository
 import io.github.rygel.fragments.test.createTestFragment
 import io.javalin.Javalin
 import io.javalin.testtools.JavalinTest
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Tag
@@ -23,7 +23,7 @@ class FragmentsJavalinAdapterTest {
 
     @BeforeEach
     fun setup() =
-        runBlocking {
+        runTest {
             repo = InMemoryFragmentRepository()
             val tempIndexPath = Files.createTempDirectory("lucene-test")
             searchEngine = LuceneSearchEngine(repo, tempIndexPath)

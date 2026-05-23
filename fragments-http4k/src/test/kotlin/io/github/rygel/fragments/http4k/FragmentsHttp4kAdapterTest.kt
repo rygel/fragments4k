@@ -6,7 +6,7 @@ import io.github.rygel.fragments.lucene.LuceneSearchEngine
 import io.github.rygel.fragments.static.StaticPageEngine
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
 import io.github.rygel.fragments.test.createTestFragment
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.http4k.core.HttpHandler
 import org.http4k.core.Method
 import org.http4k.core.Request
@@ -28,7 +28,7 @@ class FragmentsHttp4kAdapterTest {
 
     @BeforeEach
     fun setup() =
-        runBlocking {
+        runTest {
             repo = InMemoryFragmentRepository()
             val staticEngine = StaticPageEngine(repo)
             val blogEngine = BlogEngine(repo)

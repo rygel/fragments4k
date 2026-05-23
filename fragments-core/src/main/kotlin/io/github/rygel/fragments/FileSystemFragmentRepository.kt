@@ -89,6 +89,7 @@ class FileSystemFragmentRepository(
     private val parser: MarkdownParser = MarkdownParser(),
 ) : FragmentRepository {
     private val logger = LoggerFactory.getLogger(FileSystemFragmentRepository::class.java)
+    private val frontMatterWriter = FrontMatterWriter(parser)
 
     private val canonicalBasePath: String by lazy {
         File(basePath).canonicalPath
@@ -192,25 +193,17 @@ class FileSystemFragmentRepository(
             }
 
             try {
-                val content = file.readText()
-                val parsed = parser.parse(content)
-                val updatedFrontMatter = parsed.frontMatter.toMutableMap()
-                updatedFrontMatter["status"] = status.name
-
                 val updatedHistory =
                     currentFragment.statusChangeHistory +
                         StatusChangeHistory(fromStatus = currentFragment.status, toStatus = status, changedBy = changedBy, reason = reason)
-                updatedFrontMatter["statusChangeHistory"] = serializeStatusHistory(updatedHistory)
 
-                val newContent =
-                    buildString {
-                        append("---\n")
-                        dumpFrontMatter(updatedFrontMatter, this)
-                        append("---\n")
-                        append(parsed.content)
-                    }
-
-                file.writeText(newContent)
+                frontMatterWriter.updateFile(
+                    file,
+                    buildMap {
+                        put("status", status.name)
+                        put("statusChangeHistory", serializeStatusHistory(updatedHistory))
+                    },
+                )
 
                 val updatedFragment = parseFragmentFile(file)
                 cacheUpdatedFragment(updatedFragment)
@@ -582,12 +575,6 @@ class FileSystemFragmentRepository(
                 val currentFragment = parseFragmentFile(file)
 
                 try {
-                    val content = file.readText()
-                    val parsed = parser.parse(content)
-                    val updatedFrontMatter = parsed.frontMatter.toMutableMap()
-                    updatedFrontMatter["status"] = FragmentStatus.SCHEDULED.name
-                    updatedFrontMatter["publishDate"] = publishDate.toString()
-
                     val updatedHistory =
                         currentFragment.statusChangeHistory +
                             StatusChangeHistory(
@@ -596,17 +583,15 @@ class FileSystemFragmentRepository(
                                 changedBy = changedBy,
                                 reason = reason,
                             )
-                    updatedFrontMatter["statusChangeHistory"] = serializeStatusHistory(updatedHistory)
 
-                    val newContent =
-                        buildString {
-                            append("---\n")
-                            dumpFrontMatter(updatedFrontMatter, this)
-                            append("---\n")
-                            append(parsed.content)
-                        }
-
-                    file.writeText(newContent)
+                    frontMatterWriter.updateFile(
+                        file,
+                        buildMap {
+                            put("status", FragmentStatus.SCHEDULED.name)
+                            put("publishDate", publishDate.toString())
+                            put("statusChangeHistory", serializeStatusHistory(updatedHistory))
+                        },
+                    )
 
                     val updatedFragment = parseFragmentFile(file)
                     cacheUpdatedFragment(updatedFragment)
@@ -647,97 +632,6 @@ class FileSystemFragmentRepository(
                 )
             }
         }
-
-    private fun dumpFrontMatter(
-        frontMatter: Map<String, Any>,
-        output: StringBuilder,
-    ) {
-        frontMatter.forEach { (key, value) ->
-            dumpValue(key, value, output, indent = "")
-        }
-    }
-
-    private fun dumpValue(
-        key: String,
-        value: Any?,
-        output: StringBuilder,
-        indent: String,
-    ) {
-        when (value) {
-            null -> {
-                output.append("$indent$key: null\n")
-            }
-
-            is String -> {
-                output.append("$indent$key: \"${value.yamlEscape()}\"\n")
-            }
-
-            is Boolean -> {
-                output.append("$indent$key: $value\n")
-            }
-
-            is Number -> {
-                output.append("$indent$key: $value\n")
-            }
-
-            is LocalDateTime -> {
-                output.append("$indent$key: \"$value\"\n")
-            }
-
-            is Map<*, *> -> {
-                output.append("$indent$key:\n")
-                value.forEach { (k, v) -> dumpValue(k.toString(), v, output, "$indent  ") }
-            }
-
-            is List<*> -> {
-                output.append("$indent$key:\n")
-                value.forEach { item -> dumpListItem(item, output, "$indent  ") }
-            }
-
-            else -> {
-                output.append("$indent$key: \"${value.toString().yamlEscape()}\"\n")
-            }
-        }
-    }
-
-    private fun dumpListItem(
-        item: Any?,
-        output: StringBuilder,
-        indent: String,
-    ) {
-        when (item) {
-            is Map<*, *> -> {
-                val entries = item.entries.toList()
-                if (entries.isEmpty()) {
-                    output.append("$indent- {}\n")
-                    return
-                }
-                // First key uses block sequence indicator `- `; subsequent keys align under it.
-                val innerIndent = "$indent  "
-                entries.forEachIndexed { index, (k, v) ->
-                    if (index == 0) {
-                        output.append("$indent- ")
-                        dumpValue(k.toString(), v, output, "")
-                    } else {
-                        dumpValue(k.toString(), v, output, innerIndent)
-                    }
-                }
-            }
-
-            else -> {
-                output.append("$indent- \"${item?.toString().orEmpty().yamlEscape()}\"\n")
-            }
-        }
-    }
-
-    /** Escapes characters that would produce invalid YAML inside a double-quoted scalar. */
-    private fun String.yamlEscape(): String =
-        this
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("\t", "\\t")
 
     override suspend fun getRelationships(
         slug: String,
@@ -823,7 +717,7 @@ class FileSystemFragmentRepository(
                 val newContent =
                     buildString {
                         append("---\n")
-                        dumpFrontMatter(updatedFrontMatter, this)
+                        append(frontMatterWriter.serialize(updatedFrontMatter))
                         append("---\n")
                         append(result.content)
                     }

@@ -1,6 +1,6 @@
 package io.github.rygel.fragments.cache
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -28,7 +28,7 @@ class InMemoryCacheTest {
 
     @Test
     fun putAndGet() =
-        runBlocking {
+        runTest {
             cache.put("key1", "value1")
 
             val result = cache.get("key1")
@@ -37,14 +37,14 @@ class InMemoryCacheTest {
 
     @Test
     fun getReturnsNullForNonExistentKey() =
-        runBlocking {
+        runTest {
             val result = cache.get("nonexistent")
             assertNull(result)
         }
 
     @Test
     fun putAndGetMultiple() =
-        runBlocking {
+        runTest {
             val entries =
                 mapOf(
                     "key1" to "value1",
@@ -61,7 +61,7 @@ class InMemoryCacheTest {
 
     @Test
     fun invalidateRemovesKey() =
-        runBlocking {
+        runTest {
             cache.put("key1", "value1")
             assertEquals("value1", cache.get("key1"))
 
@@ -71,7 +71,7 @@ class InMemoryCacheTest {
 
     @Test
     fun invalidateAllRemovesMultipleKeys() =
-        runBlocking {
+        runTest {
             cache.putAll(mapOf("key1" to "value1", "key2" to "value2", "key3" to "value3"))
 
             cache.invalidateAll(listOf("key1", "key2"))
@@ -83,7 +83,7 @@ class InMemoryCacheTest {
 
     @Test
     fun clearRemovesAllKeys() =
-        runBlocking {
+        runTest {
             cache.putAll(mapOf("key1" to "value1", "key2" to "value2", "key3" to "value3"))
             assertEquals(3L, cache.size())
 
@@ -97,7 +97,7 @@ class InMemoryCacheTest {
 
     @Test
     fun containsKeyReturnsTrueForExistingKey() =
-        runBlocking {
+        runTest {
             cache.put("key1", "value1")
 
             assertTrue(cache.containsKey("key1"))
@@ -106,7 +106,7 @@ class InMemoryCacheTest {
 
     @Test
     fun getKeysReturnsAllKeys() =
-        runBlocking {
+        runTest {
             cache.putAll(mapOf("key1" to "value1", "key2" to "value2", "key3" to "value3"))
 
             val keys = cache.getKeys()
@@ -118,7 +118,7 @@ class InMemoryCacheTest {
 
     @Test
     fun sizeReturnsCorrectCount() =
-        runBlocking {
+        runTest {
             assertEquals(0L, cache.size())
 
             cache.put("key1", "value1")
@@ -130,7 +130,7 @@ class InMemoryCacheTest {
 
     @Test
     fun getOrComputeReturnsCachedValue() =
-        runBlocking {
+        runTest {
             cache.put("key1", "cached")
 
             var computeCalls = 0
@@ -146,7 +146,7 @@ class InMemoryCacheTest {
 
     @Test
     fun getOrComputeComputesAndCaches() =
-        runBlocking {
+        runTest {
             var computeCalls = 0
             val result1 =
                 cache.getOrCompute("key1") {
@@ -169,7 +169,7 @@ class InMemoryCacheTest {
 
     @Test
     fun getStatisticsTracksHitsAndMisses() =
-        runBlocking {
+        runTest {
             cache.put("key1", "value1")
 
             cache.get("key1") // hit
@@ -185,7 +185,7 @@ class InMemoryCacheTest {
 
     @Test
     fun getStatisticsTracksLoads() =
-        runBlocking {
+        runTest {
             var computeCalls = 0
             cache.getOrCompute("key1") {
                 computeCalls++
@@ -199,7 +199,7 @@ class InMemoryCacheTest {
 
     @Test
     fun getStatisticsTracksEvictions() =
-        runBlocking {
+        runTest {
             val smallCache =
                 InMemoryCache<String, String>(
                     CacheConfiguration(maxSize = 2L, recordStats = true),
@@ -215,7 +215,7 @@ class InMemoryCacheTest {
 
     @Test
     fun getOrComputeDoesNotDeadlockWhenComputeAccessesSameCache() =
-        runBlocking {
+        runTest {
             val deadlockCache =
                 InMemoryCache<String, String>(
                     CacheConfiguration(recordStats = true),
@@ -239,7 +239,7 @@ class InMemoryCacheTest {
 
     @Test
     fun getOrComputeRecordsFailureOnException() =
-        runBlocking {
+        runTest {
             val errorCache =
                 InMemoryCache<String, String>(
                     CacheConfiguration(recordStats = true),
@@ -262,7 +262,7 @@ class InMemoryCacheTest {
 
     @Test
     fun resetStatisticsClearsAllStats() =
-        runBlocking {
+        runTest {
             cache.put("key1", "value1")
             cache.get("key1")
             cache.get("nonexistent")

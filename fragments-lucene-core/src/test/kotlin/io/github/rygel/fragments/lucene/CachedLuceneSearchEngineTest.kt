@@ -6,7 +6,7 @@ import io.github.rygel.fragments.cache.FragmentCache
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.BeforeEach
@@ -35,7 +35,7 @@ class CachedLuceneSearchEngineTest {
 
     @Test
     fun searchCachesResults() =
-        runBlocking {
+        runTest {
             val fragment1 = createTestFragment("slug1", "Test Title 1")
             val fragment2 = createTestFragment("slug2", "Test Title 2")
 
@@ -63,7 +63,7 @@ class CachedLuceneSearchEngineTest {
 
     @Test
     fun searchWithOptionsCachesResults() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("slug1", "Test Title")
 
             val searchResults = listOf(SearchResult(fragment, 0.9f))
@@ -93,7 +93,7 @@ class CachedLuceneSearchEngineTest {
 
     @Test
     fun searchByTagCachesResults() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("slug1", tags = listOf("kotlin"))
 
             val results = listOf(fragment)
@@ -115,7 +115,7 @@ class CachedLuceneSearchEngineTest {
 
     @Test
     fun searchByCategoryCachesResults() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("slug1", categories = listOf("technology"))
 
             val results = listOf(fragment)
@@ -137,7 +137,7 @@ class CachedLuceneSearchEngineTest {
 
     @Test
     fun autocompleteCachesResults() =
-        runBlocking {
+        runTest {
             val suggestions =
                 listOf(
                     SearchSuggestion("Kotlin Programming", 5, SearchSuggestion.SuggestionType.TITLE),
@@ -161,7 +161,7 @@ class CachedLuceneSearchEngineTest {
 
     @Test
     fun getSuggestionsCachesResults() =
-        runBlocking {
+        runTest {
             val suggestions =
                 listOf(
                     SearchSuggestion("Kotlin Programming", 5, SearchSuggestion.SuggestionType.TITLE),
@@ -185,7 +185,7 @@ class CachedLuceneSearchEngineTest {
 
     @Test
     fun searchUsesDifferentCacheKeysForDifferentQueries() =
-        runBlocking {
+        runTest {
             val fragment1 = createTestFragment("slug1")
             val fragment2 = createTestFragment("slug2")
 
@@ -207,7 +207,7 @@ class CachedLuceneSearchEngineTest {
 
     @Test
     fun searchWithOptionsUsesDifferentCacheKeys() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("slug1")
 
             val results = listOf(SearchResult(fragment, 0.9f))
@@ -230,7 +230,7 @@ class CachedLuceneSearchEngineTest {
 
     @Test
     fun invalidateSearchCacheClearsAllSearchResults() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("slug1")
 
             val results = listOf(SearchResult(fragment, 0.9f))

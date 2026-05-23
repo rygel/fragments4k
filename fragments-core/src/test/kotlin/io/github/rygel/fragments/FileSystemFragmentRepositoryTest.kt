@@ -1,6 +1,6 @@
 package io.github.rygel.fragments
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -29,14 +29,14 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun getAllReturnsEmptyListWhenNoFilesExist() =
-        runBlocking {
+        runTest {
             val result = repository.getAll()
             assertTrue(result.isEmpty())
         }
 
     @Test
     fun getAllVisibleExcludesInvisibleFragments() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "visible.md",
                 """
@@ -68,7 +68,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun getBySlugReturnsCorrectFragment() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "test-post.md",
                 """
@@ -91,14 +91,14 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun getBySlugReturnsNullForNonExistentSlug() =
-        runBlocking {
+        runTest {
             val result = repository.getBySlug("non-existent")
             assertNull(result)
         }
 
     @Test
     fun parseFrontMatterExtractsAllFieldsCorrectly() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "full-post.md",
                 """
@@ -142,7 +142,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun getByTagReturnsFragmentsWithMatchingTag() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "kotlin-post.md",
                 """
@@ -176,7 +176,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun getByCategoryReturnsFragmentsWithMatchingCategory() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "tech-post.md",
                 """
@@ -210,7 +210,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun contentIsConvertedToHtml() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "markdown.md",
                 """
@@ -233,7 +233,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun previewIsExtractedFromMoreTag() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "with-more.md",
                 """
@@ -258,7 +258,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun updateFragmentStatusUpdatesFileAndCache() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "draft-post.md",
                 """
@@ -294,7 +294,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun getAllVisibleExcludesDraftAndArchived() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "draft.md",
                 """
@@ -331,7 +331,7 @@ class FileSystemFragmentRepositoryTest {
     @Disabled
     @Test
     fun getAllVisibleIncludesScheduledFragmentsPastPublishDate() =
-        runBlocking {
+        runTest {
             val pastPublishDate = LocalDateTime.now().minusDays(1)
 
             createTestFile(
@@ -401,7 +401,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun updateFragmentStatusReturnsFailureForNonExistentSlug() =
-        runBlocking {
+        runTest {
             val updateResult = repository.updateFragmentStatus("non-existent", FragmentStatus.PUBLISHED)
             assertTrue(updateResult.isFailure)
             assertTrue(updateResult.exceptionOrNull() is IllegalArgumentException)
@@ -409,7 +409,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun updateFragmentStatusValidatesTransitions() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "test-post.md",
                 """
@@ -440,7 +440,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun updateFragmentStatusRejectsInvalidTransition() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "archived-post.md",
                 """
@@ -463,7 +463,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun updateFragmentStatusForcesInvalidTransition() =
-        runBlocking {
+        runTest {
             createTestFile(
                 "archived-post.md",
                 """
@@ -499,7 +499,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun missingDirectoryReturnsEmptyList() =
-        runBlocking {
+        runTest {
             val missingRepo = FileSystemFragmentRepository("/nonexistent/path/that/does/not/exist")
             val result = missingRepo.getAll()
             assertTrue(result.isEmpty())
@@ -507,7 +507,7 @@ class FileSystemFragmentRepositoryTest {
 
     @Test
     fun doesNotLoadFragmentsFromSiblingWithMatchingPrefix() =
-        runBlocking {
+        runTest {
             val baseDir = tempDir.toFile()
             val contentDir = File(baseDir, "content")
             contentDir.mkdirs()

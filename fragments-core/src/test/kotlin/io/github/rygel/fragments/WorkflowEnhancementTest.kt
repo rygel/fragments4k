@@ -1,7 +1,7 @@
 package io.github.rygel.fragments
 
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -39,7 +39,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun fragmentHasIsReviewAndIsApprovedProperties() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test",
@@ -62,7 +62,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun statusChangeHistoryRecordsTransitions() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test",
@@ -91,7 +91,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun statusChangeHistoryAccumulatesTransitions() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test",
@@ -123,7 +123,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun getAllVisibleExcludesReviewAndApproved() =
-        runBlocking {
+        runTest {
             val draft =
                 Fragment(
                     title = "Draft",
@@ -184,7 +184,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun publishMultipleUpdatesMultipleFragments() =
-        runBlocking {
+        runTest {
             val draft1 =
                 Fragment(
                     title = "Draft 1",
@@ -228,7 +228,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun archiveMultipleUpdatesMultipleFragments() =
-        runBlocking {
+        runTest {
             val published1 =
                 Fragment(
                     title = "Published 1",
@@ -271,7 +271,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun expiryDateFieldIsParsedAndStored() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test",
@@ -294,7 +294,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun getAllVisibleRespectsExpiryDate() =
-        runBlocking {
+        runTest {
             val now = LocalDateTime.now()
 
             val notExpired =
@@ -351,7 +351,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun getFragmentsExpiringSoonReturnsCorrectFragments() =
-        runBlocking {
+        runTest {
             val now = LocalDateTime.now()
 
             val expiringSoon =
@@ -404,7 +404,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun statusChangeHistoryRecordsScheduledPublication() =
-        runBlocking {
+        runTest {
             val now = LocalDateTime.now()
 
             val scheduled =
@@ -433,7 +433,7 @@ class WorkflowEnhancementTest {
 
     @Test
     fun statusChangeHistoryRecordsExpiry() =
-        runBlocking {
+        runTest {
             val now = LocalDateTime.now()
 
             val expired =
