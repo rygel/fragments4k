@@ -52,7 +52,7 @@ class FragmentsSpringController(
             model.addAttribute("viewModel", engine.createContentViewModel(fragment, isPartial))
             fragment.template
         } else {
-            "error/404"
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Page not found: $slug")
         }
     }
 
@@ -89,7 +89,7 @@ class FragmentsSpringController(
             model.addAttribute("viewModel", engine.createContentViewModel(fragment, isPartial))
             fragment.template
         } else {
-            "error/404"
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Blog post not found: $year/$month/$slug")
         }
     }
 

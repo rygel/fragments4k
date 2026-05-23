@@ -199,7 +199,7 @@ fun RoutesConfig.fragmentsRoutes(
 
         ctx.handleAsync {
             val fragments = engine.getByYearMonth(yearInt, monthInt)
-            val viewModel = engine.createArchiveViewModel("month", year, month, fragments, isHtmxRequest(ctx), yearInt, monthInt)
+            val viewModel = engine.createArchiveViewModel("year-month", year, month, fragments, isHtmxRequest(ctx), yearInt, monthInt)
             render(ctx, FragmentTemplates.ARCHIVE, viewModel)
         }
     }
