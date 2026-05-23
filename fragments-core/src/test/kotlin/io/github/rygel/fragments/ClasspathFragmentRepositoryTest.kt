@@ -301,35 +301,4 @@ class ClasspathFragmentRepositoryTest {
             val all = repository.getAll()
             assertEquals(8, all.size)
         }
-
-    // ── Write operations ──────────────────────────────────────────────────────
-
-    @Test
-    fun testUpdateFragmentStatusReturnsFailure() =
-        runTest {
-            val result = repository.updateFragmentStatus("published-post", FragmentStatus.ARCHIVED)
-            assertTrue(result.isFailure)
-            assertTrue(result.exceptionOrNull() is UnsupportedOperationException)
-        }
-
-    @Test
-    fun testCreateRevisionReturnsFailure() =
-        runTest {
-            val result = repository.createRevision("published-post")
-            assertTrue(result.isFailure)
-        }
-
-    @Test
-    fun testGetFragmentRevisionsReturnsEmptyList() =
-        runTest {
-            val revisions = repository.getFragmentRevisions("published-post")
-            assertTrue(revisions.isEmpty())
-        }
-
-    @Test
-    fun testRevertToRevisionReturnsFailure() =
-        runTest {
-            val result = repository.revertToRevision("published-post", "any-revision-id")
-            assertTrue(result.isFailure)
-        }
 }

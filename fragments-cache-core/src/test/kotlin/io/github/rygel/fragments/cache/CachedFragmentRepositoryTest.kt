@@ -3,7 +3,6 @@ package io.github.rygel.fragments.cache
 import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
 import io.github.rygel.fragments.FragmentRepository
-import io.github.rygel.fragments.FragmentRevision
 import io.github.rygel.fragments.FragmentStatus
 import io.github.rygel.fragments.RelationshipConfig
 import io.mockk.coEvery
@@ -497,71 +496,6 @@ class CachedFragmentRepositoryTest {
             cachedRepo.getRelationships("missing", RelationshipConfig())
 
             assertNull(fragmentCache.getRelationships("missing"))
-        }
-
-    @Test
-    fun createRevisionDelegatesDirectly() =
-        runTest {
-            val revision =
-                FragmentRevision(
-                    id = "rev-1",
-                    fragmentSlug = "test",
-                    version = 1,
-                    title = "Test",
-                    content = "# Hello",
-                    preview = "Hello",
-                    frontMatter = emptyMap(),
-                    changedBy = "user",
-                    changedAt = LocalDateTime.now(),
-                    changeReason = "init",
-                )
-            coEvery { delegate.createRevision("test", null, null) } returns Result.success(revision)
-
-            val result = cachedRepo.createRevision("test", null, null)
-
-            assertTrue(result.isSuccess)
-            coVerify(exactly = 1) { delegate.createRevision("test", null, null) }
-        }
-
-    @Test
-    fun getFragmentRevisionsDelegatesDirectly() =
-        runTest {
-            coEvery { delegate.getFragmentRevisions("test") } returns emptyList()
-
-            cachedRepo.getFragmentRevisions("test")
-
-            coVerify(exactly = 1) { delegate.getFragmentRevisions("test") }
-        }
-
-    @Test
-    fun revertToRevisionInvalidatesCacheOnSuccess() =
-        runTest {
-            val fragment = createTestFragment("rev-slug")
-            coEvery { delegate.getAll() } returns listOf(fragment)
-            coEvery { delegate.revertToRevision("rev-slug", "rev-1", null, null) } returns Result.success(fragment)
-
-            cachedRepo.getAll()
-            assertNotNull(fragmentCache.getFragment("rev-slug"))
-
-            cachedRepo.revertToRevision("rev-slug", "rev-1", null, null)
-
-            assertNull(fragmentCache.getFragment("rev-slug"))
-        }
-
-    @Test
-    fun revertToRevisionDoesNotInvalidateOnFailure() =
-        runTest {
-            val fragment = createTestFragment("rev-slug")
-            coEvery { delegate.getAll() } returns listOf(fragment)
-            coEvery { delegate.revertToRevision("rev-slug", "rev-1", null, null) } returns
-                Result.failure(IllegalArgumentException("not found"))
-
-            cachedRepo.getAll()
-            assertNotNull(fragmentCache.getFragment("rev-slug"))
-
-            cachedRepo.revertToRevision("rev-slug", "rev-1", null, null)
-
-            assertNotNull(fragmentCache.getFragment("rev-slug"))
         }
 
     @Test

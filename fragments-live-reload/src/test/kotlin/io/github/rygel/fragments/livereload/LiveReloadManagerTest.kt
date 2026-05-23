@@ -440,19 +440,19 @@ class InMemoryFragmentRepository : FragmentRepository {
         config: io.github.rygel.fragments.RelationshipConfig,
     ): io.github.rygel.fragments.ContentRelationships? = null
 
-    override suspend fun createRevision(
+    suspend fun createRevision(
         slug: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<io.github.rygel.fragments.FragmentRevision> = Result.failure(UnsupportedOperationException())
 
-    override suspend fun getFragmentRevisions(slug: String): List<io.github.rygel.fragments.FragmentRevision> = emptyList()
+    suspend fun getFragmentRevisions(slug: String): List<io.github.rygel.fragments.FragmentRevision> = emptyList()
 
-    override suspend fun revertToRevision(
+    suspend fun revertToRevision(
         slug: String,
         revisionId: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<Fragment> = Result.failure(UnsupportedOperationException())
 
     override suspend fun reload() {
@@ -558,19 +558,19 @@ class ErrorFragmentRepository : FragmentRepository {
         config: io.github.rygel.fragments.RelationshipConfig,
     ): io.github.rygel.fragments.ContentRelationships? = throw IOException("Simulated repository error")
 
-    override suspend fun createRevision(
+    suspend fun createRevision(
         slug: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<io.github.rygel.fragments.FragmentRevision> = throw IOException("Simulated repository error")
 
-    override suspend fun getFragmentRevisions(slug: String): List<io.github.rygel.fragments.FragmentRevision> =
+    suspend fun getFragmentRevisions(slug: String): List<io.github.rygel.fragments.FragmentRevision> =
         throw IOException("Simulated repository error")
 
-    override suspend fun revertToRevision(
+    suspend fun revertToRevision(
         slug: String,
         revisionId: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<Fragment> = throw IOException("Simulated repository error")
 }

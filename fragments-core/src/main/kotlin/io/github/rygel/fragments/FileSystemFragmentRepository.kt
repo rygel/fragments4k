@@ -1,8 +1,5 @@
 package io.github.rygel.fragments
 
-import io.github.rygel.fragments.Fragment
-import io.github.rygel.fragments.FragmentRepository
-import io.github.rygel.fragments.FragmentStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -10,7 +7,6 @@ import java.io.File
 import java.io.IOException
 import java.time.LocalDateTime
 import java.time.ZoneOffset
-import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -87,6 +83,7 @@ class FileSystemFragmentRepository(
     private val extension: String = ".md",
     private val revisionRepository: FragmentRevisionRepository = FileSystemFragmentRevisionRepository(basePath),
     private val parser: MarkdownParser = MarkdownParser(),
+    private val fragmentParser: FragmentParser = FragmentParser(baseUrl, urlBuilder),
 ) : FragmentRepository {
     private val logger = LoggerFactory.getLogger(FileSystemFragmentRepository::class.java)
     private val frontMatterWriter = FrontMatterWriter(parser)
@@ -173,7 +170,7 @@ class FileSystemFragmentRepository(
             val file = getFragmentFile(slug)
             if (file == null || !file.exists()) {
                 logger.warn("Fragment file not found for slug: $slug")
-                return@withContext Result.failure(IllegalArgumentException("Fragment not found: $slug"))
+                return@withContext Result.failure(FragmentError.NotFound(slug))
             }
 
             val currentFragment = parseFragmentFile(file)
@@ -184,10 +181,10 @@ class FileSystemFragmentRepository(
                         .joinToString(", ") { it.name.lowercase() }
                 logger.warn("Invalid status transition for '{}': {} -> {}", slug, currentFragment.status, status)
                 return@withContext Result.failure(
-                    IllegalStateException(
-                        "Cannot transition '$slug' from ${currentFragment.status} to $status. " +
-                            "Valid transitions from ${currentFragment.status}: [$valid]. " +
-                            "Pass force=true to bypass this check.",
+                    FragmentError.InvalidTransition(
+                        from = currentFragment.status,
+                        to = status,
+                        slug = slug,
                     ),
                 )
             }
@@ -212,7 +209,7 @@ class FileSystemFragmentRepository(
                 Result.success(updatedFragment)
             } catch (e: IOException) {
                 logger.error("Failed to update fragment status: $slug", e)
-                Result.failure(IOException("Failed to update status of fragment '$slug' to $status: ${e.message}", e))
+                Result.failure(FragmentError.IoError("Failed to update status of fragment '$slug' to $status: ${e.message}", e))
             }
         }
     }
@@ -305,93 +302,14 @@ class FileSystemFragmentRepository(
         }
         val content = file.readText()
         val parsed = parser.parse(content)
-        val frontMatter = parsed.frontMatter
 
-        val title = frontMatter["title"]?.toString() ?: file.nameWithoutExtension
-        val slug =
-            (frontMatter["slug"]?.toString() ?: generateSlug(file.nameWithoutExtension))
-                .also { raw ->
-                    if (!SLUG_PATTERN.matches(raw)) {
-                        logger.warn("Invalid slug '{}' in file '{}' — slugs must match pattern [a-z0-9]+(-[a-z0-9]+)*", raw, file.name)
-                    }
-                }
-        val date = MarkdownParser.parseDate(frontMatter["date"])
+        val fragment = fragmentParser.parse(parsed.frontMatter, parsed.content, parsed.htmlContent, file.nameWithoutExtension)
 
-        val statusString = frontMatter["status"]?.toString()
-        val status =
-            try {
-                FragmentStatus.valueOf(statusString ?: "PUBLISHED")
-            } catch (e: IllegalArgumentException) {
-                logger.error("Failed to parse status '$statusString' for file ${file.name}, defaulting to PUBLISHED", e)
-                FragmentStatus.PUBLISHED
-            }
-
-        val visible = frontMatter["visible"]?.toString()?.toBooleanStrictOrNull() ?: true
-        val template = frontMatter["template"]?.toString() ?: "default"
-        val preview = frontMatter["preview"]?.toString() ?: extractPreview(parsed.content)
-        val order = frontMatter["order"]?.toString()?.toIntOrNull() ?: 0
-        val publishDate = MarkdownParser.parseDate(frontMatter["publishDate"])
-        val expiryDate = MarkdownParser.parseDate(frontMatter["expiryDate"])
-
-        val categories = parseStringList(frontMatter["categories"])
-        val tags = parseStringList(frontMatter["tags"])
-        val language = frontMatter["language"]?.toString() ?: "en"
-        val languages = parseLanguagesMap(frontMatter)
-        val image = frontMatter["image"] as? String
-        val author = frontMatter["author"]?.toString()
-        val authorIds = parseStringList(frontMatter["authorIds"])
-        val statusChangeHistory = parseStatusChangeHistory(frontMatter)
-        val faq = parseFaqEntries(frontMatter)
-        val seriesSlug = frontMatter["series"]?.toString()
-        val seriesPart = frontMatter["seriesPart"]?.toString()?.toIntOrNull()
-        val seriesTitle = frontMatter["seriesTitle"]?.toString()
-
-        val fragment =
-            Fragment(
-                title = title,
-                slug = slug,
-                baseUrl = baseUrl,
-                status = status,
-                date = date,
-                publishDate = publishDate,
-                expiryDate = expiryDate,
-                preview = preview,
-                htmlContent = parsed.htmlContent,
-                frontMatter = frontMatter,
-                visible = visible,
-                template = template,
-                categories = categories,
-                tags = tags,
-                order = order,
-                language = language,
-                languages = languages,
-                image = image,
-                author = author,
-                authorIds = authorIds,
-                statusChangeHistory = statusChangeHistory,
-                faq = faq,
-                seriesSlug = seriesSlug,
-                seriesPart = seriesPart,
-                seriesTitle = seriesTitle,
-            )
-        return if (urlBuilder != null) fragment.copy(resolvedUrl = urlBuilder(fragment)) else fragment
-    }
-
-    private fun generateSlug(name: String): String =
-        name
-            .lowercase()
-            .replace(SLUG_NON_ALPHANUMERIC, "")
-            .replace(SLUG_WHITESPACE, "-")
-            .replace(SLUG_CONSECUTIVE_DASHES, "-")
-            .trim('-')
-
-    private fun extractPreview(content: String): String {
-        val moreTagIndex = MORE_TAG_PATTERN.find(content)
-        return when {
-            moreTagIndex != null -> content.substring(0, moreTagIndex.range.first)
-            content.length > 200 -> content.substring(0, 200) + "..."
-            else -> content
+        if (!SLUG_PATTERN.matches(fragment.slug)) {
+            logger.warn("Invalid slug '{}' in file '{}' — slugs must match pattern [a-z0-9]+(-[a-z0-9]+)*", fragment.slug, file.name)
         }
+
+        return fragment
     }
 
     companion object {
@@ -400,89 +318,6 @@ class FileSystemFragmentRepository(
         private const val REASON_SCHEDULED_PUBLICATION = "Scheduled publication"
         private const val REASON_CONTENT_EXPIRED = "Content expired"
         private val SLUG_PATTERN = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
-        private val SLUG_NON_ALPHANUMERIC = Regex("[^a-z0-9\\s-]")
-        private val SLUG_WHITESPACE = Regex("\\s+")
-        private val SLUG_CONSECUTIVE_DASHES = Regex("-+")
-        private val MORE_TAG_PATTERN = Regex("<!--\\s*more\\s*-->", RegexOption.IGNORE_CASE)
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun parseStringList(value: Any?): List<String> =
-        when (value) {
-            is List<*> -> value.mapNotNull { it?.toString() }
-            is String -> value.split(",").map { it.trim() }
-            else -> emptyList()
-        }
-
-    private fun parseFaqEntries(frontMatter: Map<String, Any>): List<FaqEntry> {
-        val faqField = frontMatter["faq"] ?: return emptyList()
-        return when (faqField) {
-            is List<*> -> {
-                faqField.mapNotNull { item ->
-                    if (item is Map<*, *>) {
-                        val question = item["q"]?.toString()
-                        val answer = item["a"]?.toString()
-                        if (question != null && answer != null) FaqEntry(question, answer) else null
-                    } else {
-                        null
-                    }
-                }
-            }
-
-            else -> {
-                emptyList()
-            }
-        }
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun parseLanguagesMap(frontMatter: Map<String, Any>): Map<String, String> {
-        val languagesField = frontMatter["languages"]
-        return when (languagesField) {
-            is Map<*, *> -> {
-                languagesField
-                    .mapNotNull { (k, v) ->
-                        k?.toString()?.let { key -> v?.toString()?.let { value -> key to value } }
-                    }.toMap()
-            }
-
-            else -> {
-                emptyMap()
-            }
-        }
-    }
-
-    private fun parseStatusChangeHistory(frontMatter: Map<String, Any>): List<StatusChangeHistory> {
-        val historyField = frontMatter["statusChangeHistory"] ?: return emptyList()
-        return when (historyField) {
-            is List<*> -> {
-                historyField.mapNotNull { item ->
-                    if (item is Map<*, *>) {
-                        try {
-                            StatusChangeHistory(
-                                fromStatus = FragmentStatus.valueOf(item["fromStatus"]?.toString() ?: ""),
-                                toStatus = FragmentStatus.valueOf(item["toStatus"]?.toString() ?: ""),
-                                changedAt = item["changedAt"]?.toString()?.let { LocalDateTime.parse(it) } ?: LocalDateTime.now(),
-                                changedBy = item["changedBy"]?.toString(),
-                                reason = item["reason"]?.toString(),
-                            )
-                        } catch (e: IllegalArgumentException) {
-                            logger.warn("Failed to parse status change history entry: $item", e)
-                            null
-                        } catch (e: DateTimeParseException) {
-                            logger.warn("Failed to parse status change history entry: $item", e)
-                            null
-                        }
-                    } else {
-                        null
-                    }
-                }
-            }
-
-            else -> {
-                emptyList()
-            }
-        }
     }
 
     override suspend fun updateMultipleFragmentsStatus(
@@ -600,7 +435,7 @@ class FileSystemFragmentRepository(
                     Result.success(updatedFragment)
                 } catch (e: IOException) {
                     logger.error("Failed to schedule fragment: $slug", e)
-                    Result.failure(IOException("Failed to schedule fragment '$slug' for $publishDate: ${e.message}", e))
+                    Result.failure(FragmentError.IoError("Failed to schedule fragment '$slug' for $publishDate: ${e.message}", e))
                 }
             }
         }
@@ -656,47 +491,50 @@ class FileSystemFragmentRepository(
         }
     }
 
-    override suspend fun createRevision(
+    suspend fun createRevision(
         slug: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<FragmentRevision> =
         withContext(Dispatchers.IO) {
             val fragment = getBySlug(slug)
             if (fragment == null) {
-                return@withContext Result.failure(IllegalArgumentException("Fragment not found: $slug"))
+                return@withContext Result.failure(FragmentError.NotFound(slug))
             }
             try {
                 val revision = revisionRepository.saveRevision(fragment, changedBy, reason)
                 Result.success(revision)
             } catch (e: IOException) {
                 logger.error("Failed to create revision for fragment: $slug", e)
-                Result.failure(IOException("Failed to create revision for fragment '$slug': ${e.message}", e))
+                Result.failure(FragmentError.IoError("Failed to create revision for fragment '$slug': ${e.message}", e))
             }
         }
 
-    override suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> =
+    suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> =
         withContext(Dispatchers.IO) {
             revisionRepository.getRevisions(slug)
         }
 
-    override suspend fun revertToRevision(
+    suspend fun revertToRevision(
         slug: String,
         revisionId: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<Fragment> =
         withContext(Dispatchers.IO) {
             val fragment = getBySlug(slug)
             if (fragment == null) {
-                return@withContext Result.failure(IllegalArgumentException("Fragment not found: $slug"))
+                return@withContext Result.failure(FragmentError.NotFound(slug))
             }
 
             val revertedFragment = revisionRepository.revertToRevision(slug, revisionId, changedBy, reason)
             if (revertedFragment.isFailure) {
+                val cause = revertedFragment.exceptionOrNull()
                 return@withContext Result.failure(
-                    revertedFragment.exceptionOrNull()
-                        ?: IllegalStateException("Revert failed for '$slug' to revision $revisionId"),
+                    FragmentError.IoError(
+                        "Revert produced null result for '$slug' revision $revisionId",
+                        IOException("Revert returned null"),
+                    ),
                 )
             }
 
@@ -707,7 +545,7 @@ class FileSystemFragmentRepository(
                     )
             try {
                 val file =
-                    getFragmentFile(slug) ?: return@withContext Result.failure(IllegalArgumentException("Fragment file not found: $slug"))
+                    getFragmentFile(slug) ?: return@withContext Result.failure(FragmentError.NotFound(slug))
 
                 val content = file.readText()
                 val parsed = parser.parse(content)
@@ -730,7 +568,7 @@ class FileSystemFragmentRepository(
                 Result.success(updatedFragment)
             } catch (e: IOException) {
                 logger.error("Failed to revert fragment: $slug", e)
-                Result.failure(IOException("Failed to write reverted fragment '$slug' (revision $revisionId): ${e.message}", e))
+                Result.failure(FragmentError.IoError("Failed to write reverted fragment '$slug' (revision $revisionId): ${e.message}", e))
             }
         }
 }

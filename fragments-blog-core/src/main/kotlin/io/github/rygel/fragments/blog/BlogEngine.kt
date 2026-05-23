@@ -2,7 +2,7 @@ package io.github.rygel.fragments.blog
 
 import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
-import io.github.rygel.fragments.FragmentRepository
+import io.github.rygel.fragments.FragmentReadRepository
 import io.github.rygel.fragments.FragmentStatus
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.RelationshipConfig
@@ -16,7 +16,7 @@ import io.github.rygel.fragments.RelationshipConfig
  * methods in this engine.
  */
 class BlogEngine(
-    private val repository: FragmentRepository,
+    private val repository: FragmentReadRepository,
     private val pageSize: Int = 10,
     private val relationshipConfig: RelationshipConfig = RelationshipConfig(),
 ) {
@@ -81,7 +81,7 @@ class BlogEngine(
         return index
     }
 
-    fun getRepository(): FragmentRepository = repository
+    fun getRepository(): FragmentReadRepository = repository
 
     private fun isBlogTemplate(template: String) = template in BLOG_TEMPLATES
 

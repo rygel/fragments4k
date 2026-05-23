@@ -3,7 +3,6 @@ package io.github.rygel.fragments.cache
 import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
 import io.github.rygel.fragments.FragmentRepository
-import io.github.rygel.fragments.FragmentRevision
 import io.github.rygel.fragments.FragmentStatus
 import io.github.rygel.fragments.RelationshipConfig
 import org.slf4j.LoggerFactory
@@ -251,34 +250,5 @@ class CachedFragmentRepository(
         }
 
         return relationships
-    }
-
-    override suspend fun createRevision(
-        slug: String,
-        changedBy: String?,
-        reason: String?,
-    ): Result<FragmentRevision> {
-        logger.debug("Creating revision for: $slug")
-        return delegate.createRevision(slug, changedBy, reason)
-    }
-
-    override suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> {
-        logger.debug("Getting revisions for: $slug")
-        return delegate.getFragmentRevisions(slug)
-    }
-
-    override suspend fun revertToRevision(
-        slug: String,
-        revisionId: String,
-        changedBy: String?,
-        reason: String?,
-    ): Result<Fragment> {
-        logger.debug("Reverting to revision for: $slug")
-        val result = delegate.revertToRevision(slug, revisionId, changedBy, reason)
-        if (result.isSuccess) {
-            fragmentCache.invalidateFragment(slug)
-            fragmentCache.invalidateFragmentLists()
-        }
-        return result
     }
 }

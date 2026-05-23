@@ -404,7 +404,7 @@ class FileSystemFragmentRepositoryTest {
         runTest {
             val updateResult = repository.updateFragmentStatus("non-existent", FragmentStatus.PUBLISHED)
             assertTrue(updateResult.isFailure)
-            assertTrue(updateResult.exceptionOrNull() is IllegalArgumentException)
+            assertTrue(updateResult.exceptionOrNull() is FragmentError.NotFound)
         }
 
     @Test
@@ -458,7 +458,7 @@ class FileSystemFragmentRepositoryTest {
 
             val archivedToScheduled = repository.updateFragmentStatus("archived-post", FragmentStatus.SCHEDULED)
             assertTrue(archivedToScheduled.isFailure)
-            assertTrue(archivedToScheduled.exceptionOrNull() is IllegalStateException)
+            assertTrue(archivedToScheduled.exceptionOrNull() is FragmentError.InvalidTransition)
         }
 
     @Test

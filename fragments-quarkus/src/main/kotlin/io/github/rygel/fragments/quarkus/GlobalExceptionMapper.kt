@@ -1,5 +1,6 @@
 package io.github.rygel.fragments.quarkus
 
+import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.adapter.ErrorResponse
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
@@ -13,7 +14,7 @@ class GlobalExceptionMapper : ExceptionMapper<Exception> {
 
     override fun toResponse(exception: Exception): Response =
         when (exception) {
-            is IllegalArgumentException -> {
+            is FragmentError.ValidationFailed -> {
                 logger.warn("Bad request: {}", exception.message)
                 Response
                     .status(Response.Status.BAD_REQUEST)
@@ -22,11 +23,20 @@ class GlobalExceptionMapper : ExceptionMapper<Exception> {
                     .build()
             }
 
-            is NoSuchElementException -> {
+            is FragmentError.NotFound -> {
                 logger.warn("Not found: {}", exception.message)
                 Response
                     .status(Response.Status.NOT_FOUND)
                     .entity(ErrorResponse(404, "Not Found", exception.message ?: "Resource not found"))
+                    .type(MediaType.APPLICATION_JSON_TYPE)
+                    .build()
+            }
+
+            is FragmentError -> {
+                logger.error("Fragment error", exception)
+                Response
+                    .status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(ErrorResponse(500, "Internal Server Error", "An unexpected error occurred"))
                     .type(MediaType.APPLICATION_JSON_TYPE)
                     .build()
             }

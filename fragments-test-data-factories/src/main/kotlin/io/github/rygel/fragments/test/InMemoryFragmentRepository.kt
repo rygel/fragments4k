@@ -1,9 +1,10 @@
 package io.github.rygel.fragments.test
 
+import io.github.rygel.fragments.ContentRelationshipGenerator
 import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
+import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentRepository
-import io.github.rygel.fragments.FragmentRevision
 import io.github.rygel.fragments.FragmentStatus
 import io.github.rygel.fragments.RelationshipConfig
 import java.time.LocalDateTime
@@ -17,7 +18,41 @@ class InMemoryFragmentRepository : FragmentRepository {
 
     override suspend fun getAll(): List<Fragment> = fragments
 
-    override suspend fun getAllVisible(): List<Fragment> = fragments.filter { it.visible }
+    override suspend fun getAllVisible(): List<Fragment> {
+        val now = LocalDateTime.now()
+        return fragments
+            .filter { isVisible(it, now) }
+            .sortedByDescending { it.date }
+    }
+
+    private fun isVisible(
+        fragment: Fragment,
+        now: LocalDateTime,
+    ): Boolean {
+        if (!fragment.visible) return false
+        val expiry = fragment.expiryDate
+        val pubDate = fragment.publishDate
+        return when (fragment.status) {
+            FragmentStatus.PUBLISHED -> {
+                expiry == null || !expiry.isBefore(now)
+            }
+
+            FragmentStatus.SCHEDULED -> {
+                pubDate != null &&
+                    !pubDate.isAfter(now) &&
+                    (expiry == null || !expiry.isBefore(now))
+            }
+
+            FragmentStatus.DRAFT,
+            FragmentStatus.REVIEW,
+            FragmentStatus.APPROVED,
+            FragmentStatus.ARCHIVED,
+            FragmentStatus.EXPIRED,
+            -> {
+                false
+            }
+        }
+    }
 
     override suspend fun getBySlug(slug: String): Fragment? = fragments.find { it.slug == slug }
 
@@ -32,9 +67,10 @@ class InMemoryFragmentRepository : FragmentRepository {
                 it.date?.monthValue == month.toIntOrNull()
         }
 
-    override suspend fun getByTag(tag: String): List<Fragment> = fragments.filter { it.tags.contains(tag) }
+    override suspend fun getByTag(tag: String): List<Fragment> = fragments.filter { f -> f.tags.any { it.equals(tag, ignoreCase = true) } }
 
-    override suspend fun getByCategory(category: String): List<Fragment> = fragments.filter { it.categories.contains(category) }
+    override suspend fun getByCategory(category: String): List<Fragment> =
+        fragments.filter { f -> f.categories.any { it.equals(category, ignoreCase = true) } }
 
     override suspend fun reload() {}
 
@@ -53,8 +89,17 @@ class InMemoryFragmentRepository : FragmentRepository {
         changedBy: String?,
         reason: String?,
     ): Result<Fragment> {
-        val f = fragments.find { it.slug == slug }
-        return if (f != null) Result.success(f) else Result.failure(IllegalArgumentException("Fragment not found"))
+        val index = fragments.indexOfFirst { it.slug == slug }
+        if (index == -1) return Result.failure(FragmentError.NotFound(slug))
+        val current = fragments[index]
+        if (!force && !FragmentStatus.canTransition(current.status, status)) {
+            return Result.failure(
+                FragmentError.InvalidTransition(from = current.status, to = status, slug = slug),
+            )
+        }
+        val updated = current.copy(status = status)
+        fragments[index] = updated
+        return Result.success(updated)
     }
 
     override suspend fun updateMultipleFragmentsStatus(
@@ -83,40 +128,62 @@ class InMemoryFragmentRepository : FragmentRepository {
         reason: String?,
     ): List<Result<Fragment>> = slugs.map { updateFragmentStatus(it, FragmentStatus.ARCHIVED, false, changedBy, reason) }
 
-    override suspend fun getScheduledFragmentsDueForPublication(threshold: LocalDateTime): List<Fragment> = emptyList()
+    override suspend fun getScheduledFragmentsDueForPublication(threshold: LocalDateTime): List<Fragment> =
+        fragments.filter {
+            val pubDate = it.publishDate
+            it.status == FragmentStatus.SCHEDULED &&
+                pubDate != null &&
+                !pubDate.isAfter(threshold)
+        }
 
-    override suspend fun publishScheduledFragments(threshold: LocalDateTime): List<Result<Fragment>> = emptyList()
+    override suspend fun publishScheduledFragments(threshold: LocalDateTime): List<Result<Fragment>> {
+        val due = getScheduledFragmentsDueForPublication(threshold)
+        return due.map { updateFragmentStatus(it.slug, FragmentStatus.PUBLISHED, false, null, "Scheduled publication") }
+    }
 
     override suspend fun scheduleMultiple(
         slugs: List<String>,
         publishDate: LocalDateTime,
         changedBy: String?,
         reason: String?,
-    ): List<Result<Fragment>> = emptyList()
+    ): List<Result<Fragment>> =
+        slugs.map { slug ->
+            val index = fragments.indexOfFirst { it.slug == slug }
+            if (index == -1) {
+                Result.failure(FragmentError.NotFound(slug))
+            } else {
+                val updated = fragments[index].copy(status = FragmentStatus.SCHEDULED, publishDate = publishDate)
+                fragments[index] = updated
+                Result.success(updated)
+            }
+        }
 
-    override suspend fun expireFragments(threshold: LocalDateTime): List<Result<Fragment>> = emptyList()
+    override suspend fun expireFragments(threshold: LocalDateTime): List<Result<Fragment>> {
+        val toExpire =
+            fragments.filter {
+                val expiry = it.expiryDate
+                it.status == FragmentStatus.PUBLISHED &&
+                    expiry != null &&
+                    expiry.isBefore(threshold)
+            }
+        return toExpire.map { updateFragmentStatus(it.slug, FragmentStatus.EXPIRED, false, null, "Expired by threshold") }
+    }
 
-    override suspend fun getFragmentsExpiringSoon(threshold: LocalDateTime): List<Fragment> = emptyList()
+    override suspend fun getFragmentsExpiringSoon(threshold: LocalDateTime): List<Fragment> =
+        fragments.filter {
+            val expiry = it.expiryDate
+            it.status == FragmentStatus.PUBLISHED &&
+                expiry != null &&
+                !expiry.isAfter(threshold)
+        }
 
     override suspend fun getRelationships(
         slug: String,
         config: RelationshipConfig,
-    ): ContentRelationships? = null
-
-    override suspend fun createRevision(
-        slug: String,
-        changedBy: String?,
-        reason: String?,
-    ): Result<FragmentRevision> = Result.failure(UnsupportedOperationException())
-
-    override suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> = emptyList()
-
-    override suspend fun revertToRevision(
-        slug: String,
-        revisionId: String,
-        changedBy: String?,
-        reason: String?,
-    ): Result<Fragment> = Result.failure(UnsupportedOperationException())
+    ): ContentRelationships? {
+        val fragment = getBySlug(slug) ?: return null
+        return ContentRelationshipGenerator.generateRelationships(fragment, fragments, config)
+    }
 }
 
 fun createTestFragment(

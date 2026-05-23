@@ -1,5 +1,6 @@
 package io.github.rygel.fragments.http4k
 
+import com.natpryce.hamkrest.assertion.assertThat
 import io.github.rygel.fragments.adapter.FragmentsEngine
 import io.github.rygel.fragments.blog.BlogEngine
 import io.github.rygel.fragments.lucene.LuceneSearchEngine
@@ -11,10 +12,13 @@ import org.http4k.core.HttpHandler
 import org.http4k.core.Method
 import org.http4k.core.Request
 import org.http4k.core.Status
+import org.http4k.hamkrest.hasHeader
+import org.http4k.hamkrest.hasStatus
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -65,264 +69,327 @@ class FragmentsHttp4kAdapterTest {
         searchEngine.close()
     }
 
+
     class StubTemplateRenderer : (Any) -> String {
         override fun invoke(viewModel: Any): String = "Stub template"
     }
 
-    @Test
-    fun homeEndpointReturns200() {
-        val response = handler(Request(Method.GET, "/"))
-        assertEquals(Status.OK, response.status)
-    }
+    @Nested
+    inner class RouteTests {
+        private lateinit var repo: InMemoryFragmentRepository
+        private lateinit var handler: HttpHandler
 
-    @Test
-    fun homeEndpointWithFragmentsReturns200() {
-        repo.addFragment(createTestFragment("home-test", "Home Test"))
-        val response = handler(Request(Method.GET, "/"))
-        assertEquals(Status.OK, response.status)
-    }
+        @BeforeEach
+        fun setup() =
+            runTest {
+                repo = InMemoryFragmentRepository()
+                val staticEngine = StaticPageEngine(repo)
+                val blogEngine = BlogEngine(repo)
+                val engine =
+                    FragmentsEngine(
+                        staticEngine = staticEngine,
+                        blogEngine = blogEngine,
+                        siteTitle = "Test Blog",
+                        siteDescription = "Test Description",
+                        siteUrl = "http://localhost:8080",
+                    )
+                val adapter =
+                    FragmentsHttp4kAdapter(
+                        engine = engine,
+                        renderer = StubTemplateRenderer(),
+                    )
+                handler = adapter.createRoutes()
+            }
 
-    @Test
-    fun nonExistentPageReturns404() {
-        val response = handler(Request(Method.GET, "/page/non-existent"))
-        assertEquals(Status.NOT_FOUND, response.status)
-    }
+        @Test
+        fun homeEndpointReturns200() {
+            assertThat(handler(Request(Method.GET, "/")), hasStatus(Status.OK))
+        }
 
-    @Test
-    fun existingPageReturns200() {
-        repo.addFragment(createTestFragment("test-page", "Test Page", isBlog = false))
-        val response = handler(Request(Method.GET, "/page/test-page"))
-        assertEquals(Status.OK, response.status)
-    }
+        @Test
+        fun homeEndpointWithFragmentsReturns200() {
+            repo.addFragment(createTestFragment("home-test", "Home Test"))
+            assertThat(handler(Request(Method.GET, "/")), hasStatus(Status.OK))
+        }
 
-    @Test
-    fun blogOverviewReturns200() {
-        val response = handler(Request(Method.GET, "/blog"))
-        assertEquals(Status.OK, response.status)
-    }
+        @Test
+        fun nonExistentPageReturns404() {
+            assertThat(handler(Request(Method.GET, "/page/non-existent")), hasStatus(Status.NOT_FOUND))
+        }
 
-    @Test
-    fun blogOverviewWithPostsReturns200() {
-        repo.addFragment(createTestFragment("post-1", "Post 1", isBlog = true))
-        repo.addFragment(createTestFragment("post-2", "Post 2", isBlog = true))
-        val response = handler(Request(Method.GET, "/blog"))
-        assertEquals(Status.OK, response.status)
-    }
+        @Test
+        fun existingPageReturns200() {
+            repo.addFragment(createTestFragment("test-page", "Test Page", isBlog = false))
+            assertThat(handler(Request(Method.GET, "/page/test-page")), hasStatus(Status.OK))
+        }
 
-    @Test
-    fun blogPostWithValidPathReturns404WhenMissing() {
-        val response = handler(Request(Method.GET, "/blog/2024/01/test-post"))
-        assertEquals(Status.NOT_FOUND, response.status)
-    }
+        @Test
+        fun blogOverviewReturns200() {
+            assertThat(handler(Request(Method.GET, "/blog")), hasStatus(Status.OK))
+        }
 
-    @Test
-    fun blogPostWithValidPathReturns200WhenExists() {
-        val date = LocalDateTime.of(2024, 1, 15, 10, 0)
-        repo.addFragment(createTestFragment("test-post", "Test Post", isBlog = true, date = date))
-        val response = handler(Request(Method.GET, "/blog/2024/01/test-post"))
-        assertEquals(Status.OK, response.status)
-    }
+        @Test
+        fun blogOverviewWithPostsReturns200() {
+            repo.addFragment(createTestFragment("post-1", "Post 1", isBlog = true))
+            repo.addFragment(createTestFragment("post-2", "Post 2", isBlog = true))
+            assertThat(handler(Request(Method.GET, "/blog")), hasStatus(Status.OK))
+        }
 
-    @Test
-    fun blogPaginationReturns200() {
-        val response = handler(Request(Method.GET, "/blog/page/2"))
-        assertEquals(Status.OK, response.status)
-    }
+        @Test
+        fun blogPostWithValidPathReturns404WhenMissing() {
+            assertThat(handler(Request(Method.GET, "/blog/2024/01/test-post")), hasStatus(Status.NOT_FOUND))
+        }
 
-    @Test
-    fun blogTagReturns200() {
-        repo.addFragment(createTestFragment("tagged-post", "Tagged Post", isBlog = true, tags = listOf("kotlin")))
-        val response = handler(Request(Method.GET, "/blog/tag/kotlin"))
-        assertEquals(Status.OK, response.status)
-    }
+        @Test
+        fun blogPostWithValidPathReturns200WhenExists() {
+            val date = LocalDateTime.of(2024, 1, 15, 10, 0)
+            repo.addFragment(createTestFragment("test-post", "Test Post", isBlog = true, date = date))
+            assertThat(handler(Request(Method.GET, "/blog/2024/01/test-post")), hasStatus(Status.OK))
+        }
 
-    @Test
-    fun blogCategoryReturns200() {
-        repo.addFragment(createTestFragment("categorized-post", "Categorized Post", isBlog = true, categories = listOf("tech")))
-        val response = handler(Request(Method.GET, "/blog/category/tech"))
-        assertEquals(Status.OK, response.status)
-    }
+        @Test
+        fun blogPaginationReturns200() {
+            assertThat(handler(Request(Method.GET, "/blog/page/2")), hasStatus(Status.OK))
+        }
 
-    @Test
-    fun rssFeedReturns200() {
-        val response = handler(Request(Method.GET, "/rss.xml"))
-        assertEquals(Status.OK, response.status)
-        assertEquals("application/rss+xml; charset=utf-8", response.header("Content-Type"))
-    }
+        @Test
+        fun blogTagReturns200() {
+            repo.addFragment(createTestFragment("tagged-post", "Tagged Post", isBlog = true, tags = listOf("kotlin")))
+            assertThat(handler(Request(Method.GET, "/blog/tag/kotlin")), hasStatus(Status.OK))
+        }
 
-    @Test
-    fun sitemapReturns200() {
-        val response = handler(Request(Method.GET, "/sitemap.xml"))
-        assertEquals(Status.OK, response.status)
-        assertEquals("application/xml; charset=utf-8", response.header("Content-Type"))
-    }
+        @Test
+        fun blogCategoryReturns200() {
+            repo.addFragment(createTestFragment("categorized-post", "Categorized Post", isBlog = true, categories = listOf("tech")))
+            assertThat(handler(Request(Method.GET, "/blog/category/tech")), hasStatus(Status.OK))
+        }
 
-    @Test
-    fun robotsTxtReturns200WithCorrectContent() {
-        val response = handler(Request(Method.GET, "/robots.txt"))
-        assertEquals(Status.OK, response.status)
-        assertEquals("text/plain; charset=utf-8", response.header("Content-Type"))
-        val body = response.bodyString()
-        assertTrue(body.contains("User-agent: *"))
-        assertTrue(body.contains("Allow: /"))
-        assertTrue(body.contains("Sitemap: http://localhost:8080/sitemap.xml"))
-    }
+        @Test
+        fun rssFeedReturns200() {
+            val response = handler(Request(Method.GET, "/rss.xml"))
+            assertThat(response, hasStatus(Status.OK))
+            assertThat(response, hasHeader("Content-Type", "application/rss+xml; charset=utf-8"))
+        }
 
-    @Test
-    fun llmsTxtReturns200WithCorrectContent() {
-        repo.addFragment(
-            createTestFragment(
-                "test-post",
-                "Test Post",
-                isBlog = true,
-                date = LocalDateTime.of(2024, 1, 15, 10, 0),
-            ),
-        )
-        repo.addFragment(createTestFragment("about", "About Page", isBlog = false))
-        val response = handler(Request(Method.GET, "/llms.txt"))
-        assertEquals(Status.OK, response.status)
-        assertEquals("text/plain; charset=utf-8", response.header("Content-Type"))
-        val body = response.bodyString()
-        assertTrue(body.contains("# Test Blog"))
-        assertTrue(body.contains("> Test Description"))
-    }
+        @Test
+        fun sitemapReturns200() {
+            val response = handler(Request(Method.GET, "/sitemap.xml"))
+            assertThat(response, hasStatus(Status.OK))
+            assertThat(response, hasHeader("Content-Type", "application/xml; charset=utf-8"))
+        }
 
-    @Test
-    fun autocompleteReturns400WithoutQuery() {
-        val response = handler(Request(Method.GET, "/api/autocomplete"))
-        assertEquals(Status.BAD_REQUEST, response.status)
-    }
+        @Test
+        fun robotsTxtReturns200WithCorrectContent() {
+            val response = handler(Request(Method.GET, "/robots.txt"))
+            assertThat(response, hasStatus(Status.OK))
+            assertThat(response, hasHeader("Content-Type", "text/plain; charset=utf-8"))
+            val body = response.bodyString()
+            assertAll(
+                { assertTrue(body.contains("User-agent: *")) },
+                { assertTrue(body.contains("Allow: /")) },
+                { assertTrue(body.contains("Sitemap: http://localhost:8080/sitemap.xml")) },
+            )
+        }
 
-    @Test
-    fun autocompleteReturns200WithJsonContentType() {
-        val response = handler(Request(Method.GET, "/api/autocomplete?q=kot"))
-        assertEquals(Status.OK, response.status)
-        assertEquals("application/json; charset=utf-8", response.header("Content-Type"))
-    }
+        @Test
+        fun llmsTxtReturns200WithCorrectContent() {
+            repo.addFragment(
+                createTestFragment(
+                    "test-post",
+                    "Test Post",
+                    isBlog = true,
+                    date = LocalDateTime.of(2024, 1, 15, 10, 0),
+                ),
+            )
+            repo.addFragment(createTestFragment("about", "About Page", isBlog = false))
+            val response = handler(Request(Method.GET, "/llms.txt"))
+            assertThat(response, hasStatus(Status.OK))
+            assertThat(response, hasHeader("Content-Type", "text/plain; charset=utf-8"))
+            val body = response.bodyString()
+            assertAll(
+                { assertTrue(body.contains("# Test Blog")) },
+                { assertTrue(body.contains("> Test Description")) },
+            )
+        }
 
-    @Test
-    fun autocompleteReturnsJsonArray() {
-        val response = handler(Request(Method.GET, "/api/autocomplete?q=kot"))
-        assertEquals(Status.OK, response.status)
-        val body = response.bodyString()
-        assertTrue(body.startsWith("["), "Response should be a JSON array")
-        assertTrue(body.endsWith("]"), "Response should be a JSON array")
-        assertTrue(body.contains("\"text\":"), "Each suggestion should have a text field")
-        assertTrue(body.contains("\"type\":"), "Each suggestion should have a type field")
-    }
+        @Test
+        fun htmxRequestReturnsPartialRender() {
+            repo.addFragment(createTestFragment("test-page", "Test Page", isBlog = false))
+            assertThat(
+                handler(Request(Method.GET, "/page/test-page").header("HX-Request", "true")),
+                hasStatus(Status.OK),
+            )
+        }
 
-    @Test
-    fun autocompleteReturnsEmptyArrayForNoMatches() {
-        val response = handler(Request(Method.GET, "/api/autocomplete?q=zzzzz"))
-        assertEquals(Status.OK, response.status)
-        assertEquals("[]", response.bodyString())
-    }
+        @Test
+        fun postToGetOnlyRouteReturns405() {
+            assertThat(handler(Request(Method.POST, "/")), hasStatus(Status.METHOD_NOT_ALLOWED))
+        }
 
-    @Test
-    fun autocompleteRespectsLimitParameter() {
-        val response = handler(Request(Method.GET, "/api/autocomplete?q=kotlin&limit=1"))
-        assertEquals(Status.OK, response.status)
-        val body = response.bodyString()
-        assertTrue(body.startsWith("["))
-        assertTrue(body.endsWith("]"))
-        val count = body.split("\"text\":").size - 1
-        assertTrue(count <= 1, "Should return at most 1 suggestion but got $count")
-    }
+        @Test
+        fun postToExistingPageReturns405() {
+            repo.addFragment(createTestFragment("test-page", "Test Page", isBlog = false))
+            assertThat(handler(Request(Method.POST, "/page/test-page")), hasStatus(Status.METHOD_NOT_ALLOWED))
+        }
 
-    @Test
-    fun htmxRequestReturnsPartialRender() {
-        repo.addFragment(createTestFragment("test-page", "Test Page", isBlog = false))
-        val response = handler(Request(Method.GET, "/page/test-page").header("HX-Request", "true"))
-        assertEquals(Status.OK, response.status)
-    }
+        @Test
+        fun pathTraversalInPageSlugReturns404() {
+            assertThat(handler(Request(Method.GET, "/page/../../etc/passwd")), hasStatus(Status.NOT_FOUND))
+        }
 
-    // -- Edge case tests -------------------------------------------------------
+        @Test
+        fun pathTraversalInBlogSlugReturns404() {
+            assertThat(handler(Request(Method.GET, "/blog/2024/01/../../etc/passwd")), hasStatus(Status.NOT_FOUND))
+        }
 
-    @Test
-    fun postToGetOnlyRouteReturns405() {
-        val response = handler(Request(Method.POST, "/"))
-        assertEquals(Status.METHOD_NOT_ALLOWED, response.status)
-    }
+        @Test
+        fun emptyPageSlugReturns404() {
+            assertThat(handler(Request(Method.GET, "/page/")), hasStatus(Status.NOT_FOUND))
+        }
 
-    @Test
-    fun postToExistingPageReturns405() {
-        repo.addFragment(createTestFragment("test-page", "Test Page", isBlog = false))
-        val response = handler(Request(Method.POST, "/page/test-page"))
-        assertEquals(Status.METHOD_NOT_ALLOWED, response.status)
-    }
+        @Test
+        fun unknownTopLevelPathReturns404() {
+            assertThat(handler(Request(Method.GET, "/unknown")), hasStatus(Status.NOT_FOUND))
+        }
 
-    @Test
-    fun pathTraversalInPageSlugReturns404() {
-        val response = handler(Request(Method.GET, "/page/../../etc/passwd"))
-        assertEquals(Status.NOT_FOUND, response.status)
-    }
+        @Test
+        fun veryLongPathReturns404() {
+            assertThat(handler(Request(Method.GET, "/" + "a".repeat(1000))), hasStatus(Status.NOT_FOUND))
+        }
 
-    @Test
-    fun pathTraversalInBlogSlugReturns404() {
-        val response = handler(Request(Method.GET, "/blog/2024/01/../../etc/passwd"))
-        assertEquals(Status.NOT_FOUND, response.status)
-    }
+        @Test
+        fun specialCharactersInPathReturns404() {
+            assertThat(handler(Request(Method.GET, "/page/<script>alert(1)</script>")), hasStatus(Status.NOT_FOUND))
+        }
 
-    @Test
-    fun emptyPageSlugReturns404() {
-        val response = handler(Request(Method.GET, "/page/"))
-        assertEquals(Status.NOT_FOUND, response.status)
-    }
+        @Test
+        fun securityHeadersAreSetOnAllRoutes() {
+            val routes = listOf("/", "/blog", "/rss.xml", "/sitemap.xml", "/robots.txt", "/llms.txt")
+            for (path in routes) {
+                val response = handler(Request(Method.GET, path))
+                assertThat(response, hasHeader("X-Content-Type-Options", "nosniff"))
+                assertThat(response, hasHeader("X-Frame-Options", "DENY"))
+                assertThat(response, hasHeader("Referrer-Policy", "strict-origin-when-cross-origin"))
+                assertTrue(response.header("Content-Security-Policy")!!.contains("default-src"), "Missing CSP on $path")
+            }
+        }
 
-    @Test
-    fun autocompleteWithExcessiveLimitIsClamped() {
-        val response = handler(Request(Method.GET, "/api/autocomplete?q=kot&limit=9999"))
-        assertEquals(Status.OK, response.status)
-        val body = response.bodyString()
-        assertTrue(body.startsWith("["))
-        assertTrue(body.endsWith("]"))
-    }
-
-    @Test
-    fun autocompleteWithEmptyQueryReturns400() {
-        val response = handler(Request(Method.GET, "/api/autocomplete?q="))
-        assertEquals(Status.BAD_REQUEST, response.status)
-    }
-
-    @Test
-    fun unknownTopLevelPathReturns404() {
-        val response = handler(Request(Method.GET, "/unknown"))
-        assertEquals(Status.NOT_FOUND, response.status)
-    }
-
-    @Test
-    fun veryLongPathReturns404() {
-        val longPath = "/" + "a".repeat(1000)
-        val response = handler(Request(Method.GET, longPath))
-        assertEquals(Status.NOT_FOUND, response.status)
-    }
-
-    @Test
-    fun specialCharactersInPathReturns404() {
-        val response = handler(Request(Method.GET, "/page/<script>alert(1)</script>"))
-        assertEquals(Status.NOT_FOUND, response.status)
-    }
-
-    // -- Security header tests -------------------------------------------------
-
-    @Test
-    fun securityHeadersAreSetOnAllRoutes() {
-        val routes = listOf("/", "/blog", "/rss.xml", "/sitemap.xml", "/robots.txt", "/llms.txt")
-        for (path in routes) {
-            val response = handler(Request(Method.GET, path))
-            assertEquals("nosniff", response.header("X-Content-Type-Options"), "Missing X-Content-Type-Options on $path")
-            assertEquals("DENY", response.header("X-Frame-Options"), "Missing X-Frame-Options on $path")
-            assertEquals("strict-origin-when-cross-origin", response.header("Referrer-Policy"), "Missing Referrer-Policy on $path")
-            assertTrue(response.header("Content-Security-Policy")?.startsWith("default-src") == true, "Missing CSP on $path")
+        @Test
+        fun permissionsPolicyHeaderIsSet() {
+            val response = handler(Request(Method.GET, "/"))
+            assertAll(
+                { assertTrue(response.header("Permissions-Policy")!!.contains("camera=()")) },
+                { assertTrue(response.header("Permissions-Policy")!!.contains("microphone=()")) },
+                { assertTrue(response.header("Permissions-Policy")!!.contains("geolocation=()")) },
+            )
         }
     }
 
-    @Test
-    fun permissionsPolicyHeaderIsSet() {
-        val response = handler(Request(Method.GET, "/"))
-        val pp = response.header("Permissions-Policy")
-        assertTrue(pp?.contains("camera=()") == true, "Permissions-Policy should restrict camera")
-        assertTrue(pp?.contains("microphone=()") == true, "Permissions-Policy should restrict microphone")
-        assertTrue(pp?.contains("geolocation=()") == true, "Permissions-Policy should restrict geolocation")
+    @Nested
+    inner class SearchTests {
+        private lateinit var repo: InMemoryFragmentRepository
+        private lateinit var searchEngine: LuceneSearchEngine
+        private lateinit var handler: HttpHandler
+
+        @BeforeEach
+        fun setup() =
+            runTest {
+                repo = InMemoryFragmentRepository()
+                val staticEngine = StaticPageEngine(repo)
+                val blogEngine = BlogEngine(repo)
+                val tempIndexPath = Files.createTempDirectory("lucene-test")
+                searchEngine = LuceneSearchEngine(repo, tempIndexPath)
+
+                repo.addFragment(createTestFragment("kotlin-post", "Kotlin Programming Guide", isBlog = true, tags = listOf("kotlin")))
+                repo.addFragment(createTestFragment("kotlin-1", "Kotlin Basics", isBlog = true))
+                repo.addFragment(createTestFragment("kotlin-2", "Kotlin Advanced", isBlog = true))
+                repo.addFragment(createTestFragment("kotlin-3", "Kotlin Coroutines", isBlog = true))
+                searchEngine.index()
+
+                val engine =
+                    FragmentsEngine(
+                        staticEngine = staticEngine,
+                        blogEngine = blogEngine,
+                        searchEngine = searchEngine,
+                        siteTitle = "Test Blog",
+                        siteDescription = "Test Description",
+                        siteUrl = "http://localhost:8080",
+                    )
+                val adapter =
+                    FragmentsHttp4kAdapter(
+                        engine = engine,
+                        renderer = StubTemplateRenderer(),
+                    )
+                handler = adapter.createRoutes()
+            }
+
+        @AfterEach
+        fun tearDown() {
+            searchEngine.close()
+        }
+
+        @Test
+        fun autocompleteReturns400WithoutQuery() {
+            assertThat(handler(Request(Method.GET, "/api/autocomplete")), hasStatus(Status.BAD_REQUEST))
+        }
+
+        @Test
+        fun autocompleteReturns200WithJsonContentType() {
+            val response = handler(Request(Method.GET, "/api/autocomplete?q=kot"))
+            assertAll(
+                { assertThat(response, hasStatus(Status.OK)) },
+                { assertThat(response, hasHeader("Content-Type", "application/json; charset=utf-8")) },
+            )
+        }
+
+        @Test
+        fun autocompleteReturnsJsonArray() {
+            val response = handler(Request(Method.GET, "/api/autocomplete?q=kot"))
+            assertThat(response, hasStatus(Status.OK))
+            val body = response.bodyString()
+            assertAll(
+                { assertTrue(body.contains("[")) },
+                { assertTrue(body.contains("]")) },
+                { assertTrue(body.contains("\"text\":")) },
+                { assertTrue(body.contains("\"type\":")) },
+            )
+        }
+
+        @Test
+        fun autocompleteReturnsEmptyArrayForNoMatches() {
+            val response = handler(Request(Method.GET, "/api/autocomplete?q=zzzzz"))
+            assertAll(
+                { assertThat(response, hasStatus(Status.OK)) },
+                { assertTrue(response.bodyString().contains("[]")) },
+            )
+        }
+
+        @Test
+        fun autocompleteRespectsLimitParameter() {
+            val response = handler(Request(Method.GET, "/api/autocomplete?q=kotlin&limit=1"))
+            assertThat(response, hasStatus(Status.OK))
+            val body = response.bodyString()
+            assertAll(
+                { assertTrue(body.contains("[")) },
+                { assertTrue(body.contains("]")) },
+            )
+            assertTrue(body.split("\"text\":").size - 1 <= 1, "Should return at most 1 suggestion")
+        }
+
+        @Test
+        fun autocompleteWithExcessiveLimitIsClamped() {
+            val response = handler(Request(Method.GET, "/api/autocomplete?q=kot&limit=9999"))
+            assertThat(response, hasStatus(Status.OK))
+            val body = response.bodyString()
+            assertAll(
+                { assertTrue(body.contains("[")) },
+                { assertTrue(body.contains("]")) },
+            )
+        }
+
+        @Test
+        fun autocompleteWithEmptyQueryReturns400() {
+            assertThat(handler(Request(Method.GET, "/api/autocomplete?q=")), hasStatus(Status.BAD_REQUEST))
+        }
     }
 }

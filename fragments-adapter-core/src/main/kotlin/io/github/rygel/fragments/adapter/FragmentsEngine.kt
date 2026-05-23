@@ -6,7 +6,7 @@ import io.github.rygel.fragments.AuthorRepository
 import io.github.rygel.fragments.AuthorViewModel
 import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
-import io.github.rygel.fragments.FragmentRepository
+import io.github.rygel.fragments.FragmentReadRepository
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.LlmsTxtGenerator
@@ -56,7 +56,7 @@ class FragmentsEngine(
      * or prefix-based URLs (e.g. `/projects/my-app`), use [additionalFragmentProviders]
      * instead and supply a suspend function that returns pre-resolved fragments.
      */
-    private val additionalRepositories: List<FragmentRepository> = emptyList(),
+    private val additionalRepositories: List<FragmentReadRepository> = emptyList(),
     /**
      * Extra suspend functions that supply pre-resolved fragments for sitemap, RSS, and llms.txt.
      *
@@ -101,7 +101,7 @@ class FragmentsEngine(
 
     @Volatile private var feedContentSnapshot: List<Fragment>? = null
 
-    private val allRepositories: List<FragmentRepository> =
+    private val allRepositories: List<FragmentReadRepository> =
         listOf(staticEngine.getRepository(), blogEngine.getRepository()) + additionalRepositories
 
     private val rssGenerator: RssGenerator = RssGenerator(allRepositories)
@@ -116,9 +116,8 @@ class FragmentsEngine(
     suspend fun getHome(): List<Fragment> = staticEngine.getAllStaticPages()
 
     suspend fun getPage(slug: String): Fragment? {
-        val validation = RequestValidation.validateSlug(slug)
-        if (!validation.isValid) throw IllegalArgumentException(validation.errorMessage)
-        return staticEngine.getPage(validation.value)
+        val validatedSlug = RequestValidation.validateSlug(slug).getOrThrow()
+        return staticEngine.getPage(validatedSlug)
     }
 
     // -- Blog -----------------------------------------------------------------
@@ -126,16 +125,15 @@ class FragmentsEngine(
     suspend fun getBlogOverview(
         page: Int = 1,
         includeDrafts: Boolean = false,
-    ): Page<Fragment> = blogEngine.getOverview(includeDrafts, RequestValidation.validatePage(page).value)
+    ): Page<Fragment> = blogEngine.getOverview(includeDrafts, RequestValidation.validatePage(page).getOrThrow())
 
     suspend fun getBlogPost(
         year: String,
         month: String,
         slug: String,
     ): Fragment? {
-        val validatedSlug = RequestValidation.validateSlug(slug)
-        if (!validatedSlug.isValid) throw IllegalArgumentException(validatedSlug.errorMessage)
-        return blogEngine.getPost(year, month, validatedSlug.value)
+        val validatedSlug = RequestValidation.validateSlug(slug).getOrThrow()
+        return blogEngine.getPost(year, month, validatedSlug)
     }
 
     suspend fun getBlogPostWithRelationships(
@@ -143,9 +141,8 @@ class FragmentsEngine(
         month: String,
         slug: String,
     ): Pair<Fragment?, ContentRelationships?> {
-        val validatedSlug = RequestValidation.validateSlug(slug)
-        if (!validatedSlug.isValid) throw IllegalArgumentException(validatedSlug.errorMessage)
-        return blogEngine.getPostWithRelationships(year, month, validatedSlug.value)
+        val validatedSlug = RequestValidation.validateSlug(slug).getOrThrow()
+        return blogEngine.getPostWithRelationships(year, month, validatedSlug)
     }
 
     suspend fun getRelatedPostsFragment(
@@ -177,52 +174,47 @@ class FragmentsEngine(
         tag: String,
         page: Int = 1,
     ): Page<Fragment> {
-        val validatedTag = RequestValidation.validateTag(tag)
-        if (!validatedTag.isValid) throw IllegalArgumentException(validatedTag.errorMessage)
-        return blogEngine.getByTag(validatedTag.value, RequestValidation.validatePage(page).value)
+        val validatedTag = RequestValidation.validateTag(tag).getOrThrow()
+        return blogEngine.getByTag(validatedTag, RequestValidation.validatePage(page).getOrThrow())
     }
 
     suspend fun getByCategory(
         category: String,
         page: Int = 1,
     ): Page<Fragment> {
-        val validatedCategory = RequestValidation.validateCategory(category)
-        if (!validatedCategory.isValid) throw IllegalArgumentException(validatedCategory.errorMessage)
-        return blogEngine.getByCategory(validatedCategory.value, RequestValidation.validatePage(page).value)
+        val validatedCategory = RequestValidation.validateCategory(category).getOrThrow()
+        return blogEngine.getByCategory(validatedCategory, RequestValidation.validatePage(page).getOrThrow())
     }
 
     suspend fun getByAuthor(
         authorId: String,
         page: Int = 1,
     ): Page<Fragment> {
-        val validatedAuthor = RequestValidation.validateAuthorId(authorId)
-        if (!validatedAuthor.isValid) throw IllegalArgumentException(validatedAuthor.errorMessage)
-        return blogEngine.getByAuthor(validatedAuthor.value, RequestValidation.validatePage(page).value)
+        val validatedAuthor = RequestValidation.validateAuthorId(authorId).getOrThrow()
+        return blogEngine.getByAuthor(validatedAuthor, RequestValidation.validatePage(page).getOrThrow())
     }
 
     suspend fun getAuthor(slugOrId: String): AuthorViewModel? {
         val validation = RequestValidation.validateAuthorId(slugOrId)
-        if (!validation.isValid) return null
-        val author = authorRepository?.getBySlugOrId(validation.value) ?: return null
-        val postCount = blogEngine.getByAuthor(validation.value, 1).totalItems
+        if (validation.isFailure) return null
+        val validatedValue = validation.getOrThrow()
+        val author = authorRepository?.getBySlugOrId(validatedValue) ?: return null
+        val postCount = blogEngine.getByAuthor(validatedValue, 1).totalItems
         return AuthorViewModel(author, postCount = postCount)
     }
 
     suspend fun getByYear(year: Int): List<Fragment> {
-        val validation = RequestValidation.validateYear(year)
-        if (!validation.isValid) throw IllegalArgumentException(validation.errorMessage)
-        return blogEngine.getByYear(validation.value)
+        val validatedYear = RequestValidation.validateYear(year).getOrThrow()
+        return blogEngine.getByYear(validatedYear)
     }
 
     suspend fun getByYearMonth(
         year: Int,
         month: Int,
     ): List<Fragment> {
-        val validatedYear = RequestValidation.validateYear(year)
-        val validatedMonth = RequestValidation.validateMonth(month)
-        if (!validatedYear.isValid) throw IllegalArgumentException(validatedYear.errorMessage)
-        if (!validatedMonth.isValid) throw IllegalArgumentException(validatedMonth.errorMessage)
-        return blogEngine.getByYearMonth(validatedYear.value, validatedMonth.value)
+        val validatedYear = RequestValidation.validateYear(year).getOrThrow()
+        val validatedMonth = RequestValidation.validateMonth(month).getOrThrow()
+        return blogEngine.getByYearMonth(validatedYear, validatedMonth)
     }
 
     suspend fun getAllTags(): Map<String, Int> = blogEngine.getAllTags()
@@ -235,18 +227,16 @@ class FragmentsEngine(
         query: String,
         maxResults: Int = 50,
     ): List<SearchResult> {
-        val validatedQuery = RequestValidation.validateSearchQuery(query)
-        if (!validatedQuery.isValid) throw IllegalArgumentException(validatedQuery.errorMessage)
-        return searchEngine?.search(validatedQuery.value, RequestValidation.validateMaxResults(maxResults).value) ?: emptyList()
+        val validatedQuery = RequestValidation.validateSearchQuery(query).getOrThrow()
+        return searchEngine?.search(validatedQuery, RequestValidation.validateMaxResults(maxResults).getOrThrow()) ?: emptyList()
     }
 
     suspend fun autocomplete(
         query: String,
         limit: Int = 10,
     ): List<SearchSuggestion> {
-        val validatedQuery = RequestValidation.validateSearchQuery(query)
-        if (!validatedQuery.isValid) throw IllegalArgumentException(validatedQuery.errorMessage)
-        return searchEngine?.autocomplete(validatedQuery.value, RequestValidation.validateAutocompleteLimit(limit).value) ?: emptyList()
+        val validatedQuery = RequestValidation.validateSearchQuery(query).getOrThrow()
+        return searchEngine?.autocomplete(validatedQuery, RequestValidation.validateAutocompleteLimit(limit).getOrThrow()) ?: emptyList()
     }
 
     // -- Feed generation ------------------------------------------------------
@@ -405,6 +395,145 @@ class FragmentsEngine(
                 put("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload")
             }
         }
+
+    fun createFragmentViewModel(
+        fragment: Fragment,
+        isHtmx: Boolean,
+    ): FragmentViewModel = FragmentViewModel(fragment, isHtmx, siteUrl = siteUrl)
+
+    fun createContentViewModel(
+        fragment: Fragment,
+        isHtmx: Boolean,
+        templateName: String = fragment.template,
+    ): ContentViewModel =
+        ContentViewModel(
+            viewModel = createFragmentViewModel(fragment, isHtmx),
+            templateName = templateName,
+            navigationMenu = nav(),
+            footer = footer(),
+            socialShareLinks = socialShareLinks(fragment.title, fragment.url),
+        )
+
+    fun createHomeViewModel(
+        fragments: List<Fragment>,
+        isHtmx: Boolean,
+    ): HomeViewModel =
+        HomeViewModel(
+            fragments = fragments.map { createFragmentViewModel(it, isHtmx) },
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            footer = footer(),
+        )
+
+    fun createBlogOverviewViewModel(
+        page: Page<Fragment>,
+        isHtmx: Boolean,
+        basePath: String = "/blog",
+    ): BlogOverviewViewModel =
+        BlogOverviewViewModel(
+            fragments = page.items.map { createFragmentViewModel(it, isHtmx) },
+            currentPage = page.currentPage,
+            totalPages = page.totalPages,
+            hasNext = page.hasNext,
+            hasPrevious = page.hasPrevious,
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            pagination = pagination(page.currentPage, page.totalPages, basePath),
+            footer = footer(),
+        )
+
+    fun createTagViewModel(
+        tag: String,
+        page: Page<Fragment>,
+        isHtmx: Boolean,
+    ): TagViewModel =
+        TagViewModel(
+            tag = tag,
+            fragments = page.items.map { createFragmentViewModel(it, isHtmx) },
+            currentPage = page.currentPage,
+            totalPages = page.totalPages,
+            hasNext = page.hasNext,
+            hasPrevious = page.hasPrevious,
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            pagination = pagination(page.currentPage, page.totalPages, "/blog/tag/$tag"),
+            footer = footer(),
+        )
+
+    fun createCategoryViewModel(
+        category: String,
+        page: Page<Fragment>,
+        isHtmx: Boolean,
+    ): CategoryViewModel =
+        CategoryViewModel(
+            category = category,
+            fragments = page.items.map { createFragmentViewModel(it, isHtmx) },
+            currentPage = page.currentPage,
+            totalPages = page.totalPages,
+            hasNext = page.hasNext,
+            hasPrevious = page.hasPrevious,
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            pagination = pagination(page.currentPage, page.totalPages, "/blog/category/$category"),
+            footer = footer(),
+        )
+
+    fun createAuthorPageViewModel(
+        slug: String,
+        page: Page<Fragment>,
+        author: AuthorViewModel?,
+        isHtmx: Boolean,
+    ): AuthorPageViewModel =
+        AuthorPageViewModel(
+            authorSlug = slug,
+            authorName = author?.name,
+            author = author,
+            fragments = page.items.map { createFragmentViewModel(it, isHtmx) },
+            currentPage = page.currentPage,
+            totalPages = page.totalPages,
+            hasNext = page.hasNext,
+            hasPrevious = page.hasPrevious,
+            isPartialRender = isHtmx,
+            navigationMenu = nav(),
+            pagination = pagination(page.currentPage, page.totalPages, "/blog/author/$slug"),
+            footer = footer(),
+        )
+
+    fun createSearchViewModel(
+        query: String,
+        results: List<SearchResult>,
+        isHtmx: Boolean,
+    ): SearchViewModel =
+        SearchViewModel(
+            query = query,
+            results = results.map { createFragmentViewModel(it.fragment, isHtmx) },
+            siteTitle = siteTitle,
+            navigationMenu = nav(),
+            footer = footer(),
+            searchForm = searchForm(),
+        )
+
+    fun createArchiveViewModel(
+        type: String,
+        year: String,
+        month: String?,
+        fragments: List<Fragment>,
+        isHtmx: Boolean,
+        yearInt: Int,
+        monthInt: Int?,
+    ): ArchiveViewModel =
+        ArchiveViewModel(
+            type = type,
+            year = year,
+            month = month,
+            fragments = fragments.map { createFragmentViewModel(it, isHtmx) },
+            siteTitle = siteTitle,
+            navigationMenu = nav(),
+            footer = footer(),
+            archiveYearLinks = generateArchiveYearLinks(currentYear = yearInt),
+            archiveMonthLinks = monthInt?.let { generateArchiveMonthLinks(year = yearInt, currentMonth = it) },
+            archiveBreadcrumbs = generateArchiveBreadcrumbs(currentYear = yearInt, currentMonth = monthInt),
+        )
 
     fun close() {
         searchEngine?.close()
