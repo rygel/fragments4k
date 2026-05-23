@@ -43,7 +43,6 @@ class DefaultScheduledPublicationJob(
         val errors = mutableListOf<String>()
 
         val fragmentsToPublish = repository.getScheduledFragmentsDueForPublication(threshold)
-        val slugToFragment = fragmentsToPublish.associateBy { it.slug }
 
         if (fragmentsToPublish.isEmpty()) {
             return ScheduledPublicationResult(
@@ -56,7 +55,7 @@ class DefaultScheduledPublicationJob(
 
         val results = repository.publishScheduledFragments(threshold)
 
-        results.forEach { result ->
+        results.forEachIndexed { index, result ->
             if (result.isSuccess) {
                 publishedCount++
             } else {
@@ -64,8 +63,7 @@ class DefaultScheduledPublicationJob(
                 val error = result.exceptionOrNull()
                 if (error != null) {
                     errors.add(error.message ?: "Unknown error")
-                    val failedSlug = result.getOrNull()?.slug ?: "unknown"
-                    val failedFragment = slugToFragment[failedSlug]
+                    val failedFragment = fragmentsToPublish.getOrNull(index)
                     if (failedFragment != null) {
                         listeners.forEach { listener ->
                             listener.onPublicationError(failedFragment, error)
