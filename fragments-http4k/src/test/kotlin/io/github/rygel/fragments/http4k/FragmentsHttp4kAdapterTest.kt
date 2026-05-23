@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.time.LocalDateTime
 
-@Tag("integration")
 class FragmentsHttp4kAdapterTest {
     private lateinit var repo: InMemoryFragmentRepository
     private lateinit var searchEngine: LuceneSearchEngine
@@ -285,6 +284,7 @@ class FragmentsHttp4kAdapterTest {
     }
 
     @Nested
+    @Tag("integration")
     inner class SearchTests {
         private lateinit var repo: InMemoryFragmentRepository
         private lateinit var searchEngine: LuceneSearchEngine
