@@ -330,7 +330,6 @@ vm.translations       // language → fragment map
 | [fragments-navigation-core](fragments-navigation-core/) | Menu and archive navigation generators |
 | [fragments-chat-core](fragments-chat-core/) | Chat/conversation Markdown extension |
 | [fragments-social-core](fragments-social-core/) | Social media share link generation |
-| [fragments-image-optimization-core](fragments-image-optimization-core/) | Image resizing and optimization |
 | [fragments-live-reload](fragments-live-reload/) | File-watching live reload for development |
 | [fragments-cli](fragments-cli/) | CLI tool for scaffolding and dev server |
 | [fragments-http4k](fragments-http4k/) | HTTP4k framework adapter |
