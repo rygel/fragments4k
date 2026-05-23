@@ -2,6 +2,7 @@ package io.github.rygel.fragments
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import org.slf4j.LoggerFactory
 import org.yaml.snakeyaml.LoaderOptions
 import org.yaml.snakeyaml.Yaml
@@ -241,58 +242,52 @@ class FileSystemFragmentRevisionRepository(
         return ids.getOrNull(version - 2)
     }
 
-    @Suppress("UNCHECKED_CAST")
     private fun serializeRevision(revision: FragmentRevision): String {
-        val frontMatterYaml =
-            if (revision.frontMatter.isNotEmpty()) {
-                "\"${TextEscapeUtils.escapeJson(yaml.dump(revision.frontMatter))}\""
-            } else {
-                "null"
+        val json =
+            JSONObject().apply {
+                put("id", revision.id)
+                put("fragmentSlug", revision.fragmentSlug)
+                put("version", revision.version)
+                put("title", revision.title)
+                put("content", revision.content)
+                put("preview", revision.preview)
+                put(
+                    "frontMatterYaml",
+                    if (revision.frontMatter.isNotEmpty()) yaml.dump(revision.frontMatter) else null,
+                )
+                put("changedBy", revision.changedBy)
+                put("changedAt", revision.changedAt.format(formatter))
+                put("changeReason", revision.changeReason)
+                put("previousRevisionId", revision.previousRevisionId)
             }
-        return """
-            |{
-            |  "id": "${TextEscapeUtils.escapeJson(revision.id)}",
-            |  "fragmentSlug": "${TextEscapeUtils.escapeJson(revision.fragmentSlug)}",
-            |  "version": ${revision.version},
-            |  "title": "${TextEscapeUtils.escapeJson(revision.title)}",
-            |  "content": "${TextEscapeUtils.escapeJson(revision.content)}",
-            |  "preview": "${TextEscapeUtils.escapeJson(revision.preview)}",
-            |  "frontMatterYaml": $frontMatterYaml,
-            |  "changedBy": ${revision.changedBy?.let { "\"${TextEscapeUtils.escapeJson(it)}\"" } ?: "null"},
-            |  "changedAt": "${revision.changedAt.format(formatter)}",
-            |  "changeReason": ${revision.changeReason?.let { "\"${TextEscapeUtils.escapeJson(it)}\"" } ?: "null"},
-            |  "previousRevisionId": ${revision.previousRevisionId?.let { "\"${TextEscapeUtils.escapeJson(it)}\"" } ?: "null"}
-            |}
-            """.trimMargin().trim()
+        return json.toString(2)
     }
 
-    @Suppress("UNCHECKED_CAST")
     private fun loadRevision(id: String): FragmentRevision? {
         val file = PathSafety.resolveAndCheck(revisionsDir, "$id.json")
         if (!file.exists()) return null
 
-        val content = file.readText()
-        val map = parseJsonToMap(content)
+        val json = JSONObject(file.readText())
 
         val frontMatter =
-            (map["frontMatterYaml"] as? String)?.let { yamlStr ->
+            json.optString("frontMatterYaml", null)?.let { yamlStr ->
                 runCatching { yaml.load<Map<String, Any>>(yamlStr) ?: emptyMap() }
                     .onFailure { logger.warn("Failed to parse frontMatter YAML for revision: $id", it) }
                     .getOrDefault(emptyMap())
             } ?: emptyMap()
 
         return FragmentRevision(
-            id = map["id"] as String,
-            fragmentSlug = map["fragmentSlug"] as String,
-            version = (map["version"] as Number).toInt(),
-            title = map["title"] as String,
-            content = map["content"] as String,
-            preview = map["preview"] as String,
+            id = json.getString("id"),
+            fragmentSlug = json.getString("fragmentSlug"),
+            version = json.getInt("version"),
+            title = json.getString("title"),
+            content = json.getString("content"),
+            preview = json.getString("preview"),
             frontMatter = frontMatter,
-            changedBy = map["changedBy"] as String?,
-            changedAt = LocalDateTime.parse(map["changedAt"] as String, formatter),
-            changeReason = map["changeReason"] as String?,
-            previousRevisionId = map["previousRevisionId"] as String?,
+            changedBy = json.optString("changedBy", null),
+            changedAt = LocalDateTime.parse(json.getString("changedAt"), formatter),
+            changeReason = json.optString("changeReason", null),
+            previousRevisionId = json.optString("previousRevisionId", null),
             diff = null,
         )
     }
@@ -313,15 +308,18 @@ class FileSystemFragmentRevisionRepository(
         }
 
         return try {
-            val content = fragmentsIndexFile.readText()
-            parseJsonToMap(content)
-                .mapValues { (_, value) ->
-                    if (value is List<*>) {
-                        value.filterIsInstance<String>().toMutableList()
-                    } else {
-                        mutableListOf()
-                    }
-                }.toMutableMap()
+            val json = JSONObject(fragmentsIndexFile.readText())
+            val result = mutableMapOf<String, MutableList<String>>()
+            for (key in json.keys()) {
+                val values = json.getJSONArray(key)
+                val typedList =
+                    values
+                        .toList()
+                        .filterIsInstance<String>()
+                        .toMutableList()
+                result[key] = typedList
+            }
+            result
         } catch (e: IOException) {
             logger.warn("Failed to load index, starting fresh", e)
             mutableMapOf()
@@ -330,103 +328,10 @@ class FileSystemFragmentRevisionRepository(
 
     private fun saveIndex(index: MutableMap<String, MutableList<String>>) {
         ensureRevisionsDir()
-        val json =
-            index.entries.joinToString(",\n  ") { (key, value) ->
-                "\"${TextEscapeUtils.escapeJson(key)}\": [${value.joinToString(", ") { "\"${TextEscapeUtils.escapeJson(it)}\"" }}]"
-            }
-        fragmentsIndexFile.writeText("{\n  $json\n}")
+        val json = JSONObject()
+        index.forEach { (key, value) -> json.put(key, value) }
+        fragmentsIndexFile.writeText(json.toString(2))
     }
-
-    private fun parseJsonToMap(content: String): Map<String, Any> {
-        val result = mutableMapOf<String, Any>()
-        var current = ""
-        var inString = false
-        var inObject = false
-        var inArray = false
-        var escape = false
-        var currentKey = ""
-
-        content.forEach { char ->
-            when {
-                escape -> {
-                    current +=
-                        when (char) {
-                            'n' -> '\n'
-                            'r' -> '\r'
-                            't' -> '\t'
-                            'b' -> '\b'
-                            'f' -> '\u000C'
-                            '/' -> '/'
-                            else -> char
-                        }
-                    escape = false
-                }
-
-                char == '\\' -> {
-                    escape = true
-                }
-
-                char == '"' && !inArray -> {
-                    inString = !inString
-                }
-
-                char == ':' && !inString && !inObject -> {
-                    currentKey = current.trim().removeSurrounding("\"")
-                    current = ""
-                }
-
-                char == ',' && !inString && !inObject && !inArray -> {
-                    if (currentKey.isNotEmpty()) {
-                        result[currentKey] = parseJsonValue(current.trim())
-                    }
-                    current = ""
-                    currentKey = ""
-                }
-
-                char == '{' && !inString && !inArray -> {
-                    inObject = true
-                }
-
-                char == '}' && !inString && !inArray -> {
-                    inObject = false
-                    if (currentKey.isNotEmpty()) {
-                        result[currentKey] = parseJsonValue(current.trim())
-                    }
-                    current = ""
-                    currentKey = ""
-                }
-
-                char == '[' && !inString && !inObject -> {
-                    inArray = true
-                }
-
-                char == ']' && !inString -> {
-                    inArray = false
-                }
-
-                else -> {
-                    current += char
-                }
-            }
-        }
-
-        if (currentKey.isNotEmpty()) {
-            result[currentKey] = parseJsonValue(current.trim())
-        }
-
-        return result
-    }
-
-    private fun parseJsonValue(value: String): Any =
-        when {
-            value.startsWith("\"") && value.endsWith("\"") -> value.removeSurrounding("\"")
-            value == "true" -> true
-            value == "false" -> false
-            value == "null" -> null as Any
-            value.toIntOrNull() != null -> value.toInt() as Any
-            value.toDoubleOrNull() != null -> value.toDouble() as Any
-            else -> value as Any
-        }
 
     private fun generateDiff(
         from: FragmentRevision,

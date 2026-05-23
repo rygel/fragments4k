@@ -9,7 +9,6 @@ class FragmentCache(
     private val fragmentTtl: Duration = Duration.ofMinutes(5),
     private val listTtl: Duration = Duration.ofMinutes(2),
     private val relationshipTtl: Duration = Duration.ofMinutes(10),
-    private val parsedContentTtl: Duration = Duration.ofMinutes(30),
     private val maxSize: Long = 1000L,
 ) {
     private val logger = LoggerFactory.getLogger(FragmentCache::class.java)
@@ -35,12 +34,6 @@ class FragmentCache(
     private val relationshipCache: Cache<String, ContentRelationships> =
         InMemoryCache(CacheConfiguration(ttl = relationshipTtl, maxSize = 500, recordStats = true))
 
-    private val parsedContentCache: Cache<String, ParsedContent> =
-        InMemoryCache(CacheConfiguration(ttl = parsedContentTtl, maxSize = maxSize, recordStats = true))
-
-    private val searchResultCache: Cache<String, List<Fragment>> =
-        InMemoryCache(CacheConfiguration(ttl = Duration.ofMinutes(5), maxSize = 500, recordStats = true))
-
     suspend fun getOrComputeFragment(
         slug: String,
         compute: suspend () -> Fragment,
@@ -52,7 +45,6 @@ class FragmentCache(
         logger.debug("Invalidating fragment cache for: $slug")
         fragmentCache.invalidate("fragment:$slug")
         relationshipCache.invalidate("relationships:$slug")
-        parsedContentCache.invalidate("parsed:$slug")
     }
 
     suspend fun getOrComputeAllFragments(compute: suspend () -> List<Fragment>): List<Fragment> =
@@ -103,8 +95,6 @@ class FragmentCache(
         fragmentsByCategoryCache.clear()
         fragmentsByAuthorCache.clear()
         relationshipCache.clear()
-        parsedContentCache.clear()
-        searchResultCache.clear()
     }
 
     fun getStatistics(): CacheStatisticsReport {
@@ -128,8 +118,6 @@ class FragmentCache(
                     evictionCount = listStats.sumOf { it.evictionCount },
                 ),
             relationshipStats = relationshipCache.getStatistics(),
-            parsedContentStats = parsedContentCache.getStatistics(),
-            searchStats = searchResultCache.getStatistics(),
             totalSize =
                 listOf(
                     fragmentCache.size(),
@@ -139,8 +127,6 @@ class FragmentCache(
                     fragmentsByCategoryCache.size(),
                     fragmentsByAuthorCache.size(),
                     relationshipCache.size(),
-                    parsedContentCache.size(),
-                    searchResultCache.size(),
                 ).sum(),
         )
     }
@@ -153,36 +139,23 @@ class FragmentCache(
         fragmentsByCategoryCache.resetStatistics()
         fragmentsByAuthorCache.resetStatistics()
         relationshipCache.resetStatistics()
-        parsedContentCache.resetStatistics()
-        searchResultCache.resetStatistics()
     }
 }
-
-data class ParsedContent(
-    val frontMatter: Map<String, Any>,
-    val rawContent: String,
-    val htmlContent: String,
-    val fileHash: String,
-)
 
 data class CacheStatisticsReport(
     val fragmentStats: CacheStatistics,
     val listStats: CacheStatistics,
     val relationshipStats: CacheStatistics,
-    val parsedContentStats: CacheStatistics,
-    val searchStats: CacheStatistics,
     val totalSize: Long,
 ) {
     val overallHitRate: Double
         get() {
             val totalRequests =
                 fragmentStats.requestCount + listStats.requestCount +
-                    relationshipStats.requestCount + parsedContentStats.requestCount +
-                    searchStats.requestCount
+                    relationshipStats.requestCount
             val totalHits =
                 fragmentStats.hitCount + listStats.hitCount +
-                    relationshipStats.hitCount + parsedContentStats.hitCount +
-                    searchStats.hitCount
+                    relationshipStats.hitCount
             return if (totalRequests > 0) totalHits.toDouble() / totalRequests else 0.0
         }
 }
