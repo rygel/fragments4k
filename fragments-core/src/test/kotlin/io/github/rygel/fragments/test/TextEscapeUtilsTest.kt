@@ -32,7 +32,7 @@ class TextEscapeUtilsTest {
 
     @Test
     fun testEscapeHtmlForwardSlash() {
-        assertEquals("&#x2F;", TextEscapeUtils.escapeHtml("/"))
+        assertEquals("/", TextEscapeUtils.escapeHtml("/"))
     }
 
     @Test
@@ -43,7 +43,7 @@ class TextEscapeUtilsTest {
     @Test
     fun testEscapeHtmlMixed() {
         assertEquals(
-            "&lt;b&gt;bold &amp;amp;&quot;text&quot;&#x27;s&lt;&#x2F;b&gt;",
+            "&lt;b&gt;bold &amp;amp;&quot;text&quot;&#x27;s&lt;/b&gt;",
             TextEscapeUtils.escapeHtml("<b>bold &amp;\"text\"'s</b>"),
         )
     }

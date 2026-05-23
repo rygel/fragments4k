@@ -292,9 +292,9 @@ class InMemoryCache<K, V>(
         logger.debug("Cache statistics reset")
     }
 
-    override fun size(): Long = store.size.toLong()
+    override fun size(): Long = synchronized(store) { store.size.toLong() }
 
-    override fun getKeys(): Set<K> = store.keys.toSet()
+    override fun getKeys(): Set<K> = synchronized(store) { store.keys.toSet() }
 
     override suspend fun containsKey(key: K): Boolean =
         mutex.withLock {
