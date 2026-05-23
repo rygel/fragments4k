@@ -8,6 +8,7 @@ object TextEscapeUtils {
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
             .replace("'", "&#x27;")
+            .replace("/", "&#x2F;")
 
     fun titleCase(slug: String): String =
         slug.replace("-", " ").split(" ").joinToString(" ") { word ->
