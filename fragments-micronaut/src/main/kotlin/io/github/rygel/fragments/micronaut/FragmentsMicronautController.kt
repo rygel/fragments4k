@@ -1,6 +1,7 @@
 package io.github.rygel.fragments.micronaut
 
 import io.github.rygel.fragments.AuthorViewModel
+import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.adapter.ArchiveViewModel
 import io.github.rygel.fragments.adapter.AuthorPageViewModel
@@ -58,7 +59,7 @@ class FragmentsMicronautController
                     )
                 HttpResponse.ok(contentViewModel)
             } else {
-                throw NoSuchElementException("Page not found")
+                throw FragmentError.NotFound(slug)
             }
         }
 
@@ -110,7 +111,7 @@ class FragmentsMicronautController
                     )
                 HttpResponse.ok(contentViewModel)
             } else {
-                throw NoSuchElementException("Post not found")
+                throw FragmentError.NotFound(slug)
             }
         }
 

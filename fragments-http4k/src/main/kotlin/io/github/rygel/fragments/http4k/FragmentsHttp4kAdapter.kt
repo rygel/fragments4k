@@ -1,5 +1,6 @@
 package io.github.rygel.fragments.http4k
 
+import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.adapter.ErrorResponse
@@ -34,16 +35,21 @@ class FragmentsHttp4kAdapter(
             { request ->
                 try {
                     next(request)
-                } catch (e: IllegalArgumentException) {
+                } catch (e: FragmentError.ValidationFailed) {
                     logger.warn("Bad request: {}", e.message)
                     Response(Status.BAD_REQUEST)
                         .header("Content-Type", "application/json")
                         .body(json.asFormatString(ErrorResponse.badRequest(e.message ?: "Invalid request")))
-                } catch (e: NoSuchElementException) {
+                } catch (e: FragmentError.NotFound) {
                     logger.warn("Not found: {}", e.message)
                     Response(Status.NOT_FOUND)
                         .header("Content-Type", "application/json")
                         .body(json.asFormatString(ErrorResponse.notFound(e.message ?: "Resource not found")))
+                } catch (e: FragmentError) {
+                    logger.error("Fragment error", e)
+                    Response(Status.INTERNAL_SERVER_ERROR)
+                        .header("Content-Type", "application/json")
+                        .body(json.asFormatString(ErrorResponse.internalError()))
                 } catch (e: Exception) {
                     logger.error("Unhandled exception", e)
                     Response(Status.INTERNAL_SERVER_ERROR)
@@ -103,7 +109,7 @@ class FragmentsHttp4kAdapter(
                 val vm = engine.createContentViewModel(fragment, isHtmxRequest(request))
                 renderResponse(Http4kViewModel(fragment.template, vm))
             } else {
-                throw NoSuchElementException("Page not found: $slug")
+                throw FragmentError.NotFound(slug)
             }
         }
     }
@@ -128,7 +134,7 @@ class FragmentsHttp4kAdapter(
                 val vm = engine.createContentViewModel(fragment, isHtmxRequest(request))
                 renderResponse(Http4kViewModel(fragment.template, vm))
             } else {
-                throw NoSuchElementException("Post not found")
+                throw FragmentError.NotFound(slug)
             }
         }
     }
@@ -196,7 +202,7 @@ class FragmentsHttp4kAdapter(
         }
 
     private fun handleSearch(request: Request): Response {
-        val query = request.query("q") ?: throw IllegalArgumentException("Query parameter 'q' is required")
+        val query = request.query("q") ?: throw FragmentError.ValidationFailed("Query parameter 'q' is required")
         return runBlocking {
             val results = engine.search(query)
             val vm = engine.createSearchViewModel(query, results, isHtmxRequest(request))
@@ -205,7 +211,7 @@ class FragmentsHttp4kAdapter(
     }
 
     private fun handleAutocomplete(request: Request): Response {
-        val query = request.query("q") ?: throw IllegalArgumentException("Query parameter 'q' is required")
+        val query = request.query("q") ?: throw FragmentError.ValidationFailed("Query parameter 'q' is required")
         val limit = request.query("limit")?.toIntOrNull() ?: 10
         return runBlocking {
             val suggestions = engine.autocomplete(query, limit)
@@ -218,7 +224,7 @@ class FragmentsHttp4kAdapter(
     private fun handleArchiveYear(request: Request): Response {
         val year = request.path("year") ?: return Response(Status.NOT_FOUND)
         return runBlocking {
-            val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
+            val yearInt = year.toIntOrNull() ?: throw FragmentError.ValidationFailed("Invalid year")
             val fragments = engine.getByYear(yearInt)
             val vm =
                 engine.createArchiveViewModel(
@@ -238,8 +244,8 @@ class FragmentsHttp4kAdapter(
         val year = request.path("year") ?: return Response(Status.NOT_FOUND)
         val month = request.path("month") ?: return Response(Status.NOT_FOUND)
         return runBlocking {
-            val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
-            val monthInt = month.toIntOrNull() ?: throw IllegalArgumentException("Invalid month")
+            val yearInt = year.toIntOrNull() ?: throw FragmentError.ValidationFailed("Invalid year")
+            val monthInt = month.toIntOrNull() ?: throw FragmentError.ValidationFailed("Invalid month")
             val fragments = engine.getByYearMonth(yearInt, monthInt)
             val vm =
                 engine.createArchiveViewModel(

@@ -1,13 +1,13 @@
 package io.github.rygel.fragments.static
 
 import io.github.rygel.fragments.Fragment
-import io.github.rygel.fragments.FragmentRepository
+import io.github.rygel.fragments.FragmentReadRepository
 import io.github.rygel.fragments.FragmentTemplates
 
 class StaticPageEngine(
-    private val repository: FragmentRepository,
+    private val repository: FragmentReadRepository,
 ) {
-    fun getRepository(): FragmentRepository = repository
+    fun getRepository(): FragmentReadRepository = repository
 
     suspend fun getPage(slug: String): Fragment? = repository.getBySlug(slug)
 

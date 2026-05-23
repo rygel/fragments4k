@@ -1,5 +1,6 @@
 package io.github.rygel.fragments.test
 
+import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -143,6 +144,10 @@ class InMemoryFragmentRepositoryTest {
             )
             val result = repo.updateFragmentStatus("draft-1", FragmentStatus.EXPIRED)
             assertTrue(result.isFailure)
+            val error = result.exceptionOrNull()
+            assertTrue(error is FragmentError.InvalidTransition)
+            assertEquals(FragmentStatus.DRAFT, (error as FragmentError.InvalidTransition).from)
+            assertEquals(FragmentStatus.EXPIRED, error.to)
             val fromRepo = repo.getBySlug("draft-1")
             assertNotNull(fromRepo)
             assertEquals(FragmentStatus.DRAFT, fromRepo!!.status)

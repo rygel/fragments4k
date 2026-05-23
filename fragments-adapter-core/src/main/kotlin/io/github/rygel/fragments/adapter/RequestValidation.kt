@@ -1,10 +1,6 @@
 package io.github.rygel.fragments.adapter
 
-data class ValidationResult<T>(
-    val value: T,
-    val isValid: Boolean = true,
-    val errorMessage: String? = null,
-)
+import io.github.rygel.fragments.FragmentError
 
 object RequestValidation {
     private val SLUG_PATTERN = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -19,78 +15,78 @@ object RequestValidation {
     private const val YEAR_MIN = 1970
     private const val YEAR_MAX = 3000
 
-    fun validateSlug(slug: String): ValidationResult<String> {
+    fun validateSlug(slug: String): Result<String> {
         if (slug.isBlank()) {
-            return ValidationResult(slug, isValid = false, errorMessage = "Slug must not be blank")
+            return Result.failure(FragmentError.ValidationFailed("Slug must not be blank"))
         }
         if (slug.length > SLUG_MAX_LENGTH) {
-            return ValidationResult(slug, isValid = false, errorMessage = "Slug exceeds maximum length of $SLUG_MAX_LENGTH")
+            return Result.failure(FragmentError.ValidationFailed("Slug exceeds maximum length of $SLUG_MAX_LENGTH"))
         }
         if (!SLUG_PATTERN.matches(slug)) {
-            return ValidationResult(slug, isValid = false, errorMessage = "Slug contains invalid characters")
+            return Result.failure(FragmentError.ValidationFailed("Slug contains invalid characters"))
         }
-        return ValidationResult(slug)
+        return Result.success(slug)
     }
 
-    fun validateTag(tag: String): ValidationResult<String> = validateSlugLike(tag, "Tag")
+    fun validateTag(tag: String): Result<String> = validateSlugLike(tag, "Tag")
 
-    fun validateCategory(category: String): ValidationResult<String> = validateSlugLike(category, "Category")
+    fun validateCategory(category: String): Result<String> = validateSlugLike(category, "Category")
 
-    fun validateAuthorId(authorId: String): ValidationResult<String> = validateSlugLike(authorId, "Author ID")
+    fun validateAuthorId(authorId: String): Result<String> = validateSlugLike(authorId, "Author ID")
 
-    fun validatePage(page: Int): ValidationResult<Int> {
+    fun validatePage(page: Int): Result<Int> {
         val clamped = page.coerceIn(PAGE_MIN, PAGE_MAX)
-        return ValidationResult(clamped)
+        return Result.success(clamped)
     }
 
-    fun validateMonth(month: Int): ValidationResult<Int> {
+    fun validateMonth(month: Int): Result<Int> {
         if (month < 1 || month > 12) {
-            return ValidationResult(month, isValid = false, errorMessage = "Month must be between 1 and 12")
+            return Result.failure(FragmentError.ValidationFailed("Month must be between 1 and 12"))
         }
-        return ValidationResult(month)
+        return Result.success(month)
     }
 
-    fun validateYear(year: Int): ValidationResult<Int> {
+    fun validateYear(year: Int): Result<Int> {
         if (year < YEAR_MIN || year > YEAR_MAX) {
-            return ValidationResult(year, isValid = false, errorMessage = "Year must be between $YEAR_MIN and $YEAR_MAX")
+            return Result.failure(FragmentError.ValidationFailed("Year must be between $YEAR_MIN and $YEAR_MAX"))
         }
-        return ValidationResult(year)
+        return Result.success(year)
     }
 
-    fun validateSearchQuery(query: String): ValidationResult<String> {
+    fun validateSearchQuery(query: String): Result<String> {
         val trimmed = query.trim()
         if (trimmed.isBlank()) {
-            return ValidationResult(trimmed, isValid = false, errorMessage = "Search query must not be blank")
+            return Result.failure(FragmentError.ValidationFailed("Search query must not be blank"))
         }
         if (trimmed.length > QUERY_MAX_LENGTH) {
-            return ValidationResult(trimmed, isValid = false, errorMessage = "Search query exceeds maximum length of $QUERY_MAX_LENGTH")
+            return Result.failure(FragmentError.ValidationFailed("Search query exceeds maximum length of $QUERY_MAX_LENGTH"))
         }
-        return ValidationResult(trimmed)
+        return Result.success(trimmed)
     }
 
-    fun validateAutocompleteLimit(limit: Int): ValidationResult<Int> {
+    fun validateAutocompleteLimit(limit: Int): Result<Int> {
         val clamped = limit.coerceIn(AUTOCOMPLETE_MIN, AUTOCOMPLETE_MAX)
-        return ValidationResult(clamped)
+        return Result.success(clamped)
     }
 
-    fun validateMaxResults(maxResults: Int): ValidationResult<Int> {
+    fun validateMaxResults(maxResults: Int): Result<Int> {
         val clamped = maxResults.coerceIn(MAX_RESULTS_MIN, MAX_RESULTS_MAX)
-        return ValidationResult(clamped)
+        return Result.success(clamped)
     }
 
     private fun validateSlugLike(
         value: String,
         fieldName: String,
-    ): ValidationResult<String> {
+    ): Result<String> {
         if (value.isBlank()) {
-            return ValidationResult(value, isValid = false, errorMessage = "$fieldName must not be blank")
+            return Result.failure(FragmentError.ValidationFailed("$fieldName must not be blank"))
         }
         if (value.length > SLUG_MAX_LENGTH) {
-            return ValidationResult(value, isValid = false, errorMessage = "$fieldName exceeds maximum length of $SLUG_MAX_LENGTH")
+            return Result.failure(FragmentError.ValidationFailed("$fieldName exceeds maximum length of $SLUG_MAX_LENGTH"))
         }
         if (!SLUG_PATTERN.matches(value)) {
-            return ValidationResult(value, isValid = false, errorMessage = "$fieldName contains invalid characters")
+            return Result.failure(FragmentError.ValidationFailed("$fieldName contains invalid characters"))
         }
-        return ValidationResult(value)
+        return Result.success(value)
     }
 }

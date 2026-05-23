@@ -1,7 +1,7 @@
 package io.github.rygel.fragments.rss
 
 import io.github.rygel.fragments.Fragment
-import io.github.rygel.fragments.FragmentRepository
+import io.github.rygel.fragments.FragmentReadRepository
 import io.github.rygel.fragments.FragmentTemplates
 import org.slf4j.LoggerFactory
 import java.io.StringWriter
@@ -12,9 +12,9 @@ import javax.xml.stream.XMLOutputFactory
 import javax.xml.stream.XMLStreamWriter
 
 class RssGenerator(
-    private val repositories: List<FragmentRepository>,
+    private val repositories: List<FragmentReadRepository>,
 ) {
-    constructor(repository: FragmentRepository) : this(listOf(repository))
+    constructor(repository: FragmentReadRepository) : this(listOf(repository))
 
     private val logger = LoggerFactory.getLogger(RssGenerator::class.java)
 

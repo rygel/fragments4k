@@ -1,6 +1,7 @@
 package io.github.rygel.fragments.quarkus
 
 import io.github.rygel.fragments.AuthorViewModel
+import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.adapter.ArchiveViewModel
 import io.github.rygel.fragments.adapter.AuthorPageViewModel
@@ -64,7 +65,7 @@ class FragmentsQuarkusResource
                     )
                 Response.ok(contentViewModel).build()
             } else {
-                throw NoSuchElementException("Page not found")
+                throw FragmentError.NotFound(slug)
             }
         }
 
@@ -119,7 +120,7 @@ class FragmentsQuarkusResource
                     )
                 Response.ok(contentViewModel).build()
             } else {
-                throw NoSuchElementException("Post not found")
+                throw FragmentError.NotFound(slug)
             }
         }
 
