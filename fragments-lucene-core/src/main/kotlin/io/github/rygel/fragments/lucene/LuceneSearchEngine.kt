@@ -1,7 +1,7 @@
 package io.github.rygel.fragments.lucene
 
 import io.github.rygel.fragments.Fragment
-import io.github.rygel.fragments.FragmentRepository
+import io.github.rygel.fragments.FragmentReadRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -70,10 +70,10 @@ data class SearchSuggestion(
  * When `null`, an in-memory [ByteBuffersDirectory] is used instead.
  */
 class LuceneSearchEngine(
-    private val repositories: List<FragmentRepository>,
+    private val repositories: List<FragmentReadRepository>,
     private val indexPath: Path? = null,
 ) {
-    constructor(repository: FragmentRepository, indexPath: Path? = null) : this(listOf(repository), indexPath)
+    constructor(repository: FragmentReadRepository, indexPath: Path? = null) : this(listOf(repository), indexPath)
 
     companion object {
         private const val TITLE_BOOST = 2.0f

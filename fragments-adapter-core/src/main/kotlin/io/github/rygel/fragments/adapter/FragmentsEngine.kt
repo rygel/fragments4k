@@ -6,7 +6,7 @@ import io.github.rygel.fragments.AuthorRepository
 import io.github.rygel.fragments.AuthorViewModel
 import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
-import io.github.rygel.fragments.FragmentRepository
+import io.github.rygel.fragments.FragmentReadRepository
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.LlmsTxtGenerator
@@ -56,7 +56,7 @@ class FragmentsEngine(
      * or prefix-based URLs (e.g. `/projects/my-app`), use [additionalFragmentProviders]
      * instead and supply a suspend function that returns pre-resolved fragments.
      */
-    private val additionalRepositories: List<FragmentRepository> = emptyList(),
+    private val additionalRepositories: List<FragmentReadRepository> = emptyList(),
     /**
      * Extra suspend functions that supply pre-resolved fragments for sitemap, RSS, and llms.txt.
      *
@@ -101,7 +101,7 @@ class FragmentsEngine(
 
     @Volatile private var feedContentSnapshot: List<Fragment>? = null
 
-    private val allRepositories: List<FragmentRepository> =
+    private val allRepositories: List<FragmentReadRepository> =
         listOf(staticEngine.getRepository(), blogEngine.getRepository()) + additionalRepositories
 
     private val rssGenerator: RssGenerator = RssGenerator(allRepositories)

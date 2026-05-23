@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory
 import java.time.LocalDateTime
 
 /**
- * Classpath-backed read-only implementation of [FragmentRepository].
+ * Classpath-backed read-only implementation of [FragmentReadRepository].
  *
  * Reads Markdown files bundled inside the application JAR (or exploded classpath).
  * On first access, all `.md` files listed in the [index file][INDEX_FILE_NAME] under
@@ -37,11 +37,6 @@ import java.time.LocalDateTime
  * )
  * ```
  *
- * ### Write operations
- *
- * All status-mutating operations throw [UnsupportedOperationException] — classpath
- * resources are read-only at runtime.
- *
  * @param basePath Classpath-relative path to the directory containing `.md` files
  *   (e.g. `"content/blog"`). Must not start with `/`.
  * @param baseUrl URL prefix for all fragments (e.g. `/blog`).
@@ -65,7 +60,7 @@ class ClasspathFragmentRepository(
             ?: ClasspathFragmentRepository::class.java.classLoader,
     private val parser: MarkdownParser = MarkdownParser(),
     private val fragmentParser: FragmentParser = FragmentParser(baseUrl, urlBuilder),
-) : FragmentRepository {
+) : FragmentReadRepository {
     private val logger = LoggerFactory.getLogger(ClasspathFragmentRepository::class.java)
     private val normalizedBase = basePath.trimEnd('/')
 
@@ -169,68 +164,6 @@ class ClasspathFragmentRepository(
             val others = getAllVisible().filter { it.slug != current.slug }
             ContentRelationshipGenerator.generateRelationships(current, others, config)
         }
-
-    // ── Write operations — not supported on classpath resources ──────────────
-
-    override suspend fun updateFragmentStatus(
-        slug: String,
-        status: FragmentStatus,
-        force: Boolean,
-        changedBy: String?,
-        reason: String?,
-    ): Result<Fragment> = Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only"))
-
-    override suspend fun updateMultipleFragmentsStatus(
-        slugs: List<String>,
-        status: FragmentStatus,
-        force: Boolean,
-        changedBy: String?,
-        reason: String?,
-    ): List<Result<Fragment>> = slugs.map { updateFragmentStatus(it, status, force, changedBy, reason) }
-
-    override suspend fun publishMultiple(
-        slugs: List<String>,
-        changedBy: String?,
-        reason: String?,
-    ): List<Result<Fragment>> = updateMultipleFragmentsStatus(slugs, FragmentStatus.PUBLISHED, false, changedBy, reason)
-
-    override suspend fun unpublishMultiple(
-        slugs: List<String>,
-        changedBy: String?,
-        reason: String?,
-    ): List<Result<Fragment>> = updateMultipleFragmentsStatus(slugs, FragmentStatus.DRAFT, false, changedBy, reason)
-
-    override suspend fun archiveMultiple(
-        slugs: List<String>,
-        changedBy: String?,
-        reason: String?,
-    ): List<Result<Fragment>> = updateMultipleFragmentsStatus(slugs, FragmentStatus.ARCHIVED, false, changedBy, reason)
-
-    override suspend fun scheduleMultiple(
-        slugs: List<String>,
-        publishDate: LocalDateTime,
-        changedBy: String?,
-        reason: String?,
-    ): List<Result<Fragment>> = slugs.map { Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only")) }
-
-    override suspend fun publishScheduledFragments(threshold: LocalDateTime): List<Result<Fragment>> = emptyList()
-
-    override suspend fun expireFragments(threshold: LocalDateTime): List<Result<Fragment>> = emptyList()
-
-    suspend fun createRevision(
-        slug: String,
-        changedBy: String? = null,
-        reason: String? = null,
-    ): Result<FragmentRevision> = Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only"))
-
-    suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> = emptyList()
-
-    suspend fun revertToRevision(
-        slug: String,
-        revisionId: String,
-        changedBy: String? = null,
-        reason: String? = null,
-    ): Result<Fragment> = Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only"))
 
     // ── Internal ─────────────────────────────────────────────────────────────
 

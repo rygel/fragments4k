@@ -5,7 +5,6 @@ import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
 import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentRepository
-import io.github.rygel.fragments.FragmentRevision
 import io.github.rygel.fragments.FragmentStatus
 import io.github.rygel.fragments.RelationshipConfig
 import java.time.LocalDateTime
@@ -185,21 +184,6 @@ class InMemoryFragmentRepository : FragmentRepository {
         val fragment = getBySlug(slug) ?: return null
         return ContentRelationshipGenerator.generateRelationships(fragment, fragments, config)
     }
-
-    suspend fun createRevision(
-        slug: String,
-        changedBy: String? = null,
-        reason: String? = null,
-    ): Result<FragmentRevision> = Result.failure(FragmentError.ReadOnly("InMemoryFragmentRepository does not support revisions"))
-
-    suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> = emptyList()
-
-    suspend fun revertToRevision(
-        slug: String,
-        revisionId: String,
-        changedBy: String? = null,
-        reason: String? = null,
-    ): Result<Fragment> = Result.failure(FragmentError.ReadOnly("InMemoryFragmentRepository does not support revisions"))
 }
 
 fun createTestFragment(

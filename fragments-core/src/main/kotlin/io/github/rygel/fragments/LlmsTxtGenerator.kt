@@ -25,7 +25,7 @@ object LlmsTxtGenerator {
      * @param siteTitle     Human-readable site name used as the top-level heading.
      * @param siteDescription One-line site description rendered as a blockquote.
      * @param siteUrl       Absolute base URL (no trailing slash) for building links.
-     * @param repositories  One or more [FragmentRepository] instances whose visible
+     * @param repositories  One or more [FragmentReadRepository] instances whose visible
      *                      fragments should appear in the output.
      * @param resolvedFragments When provided, used instead of loading from [repositories].
      *                      Pass pre-resolved fragments (with [Fragment.resolvedUrl] set)
@@ -35,7 +35,7 @@ object LlmsTxtGenerator {
         siteTitle: String,
         siteDescription: String,
         siteUrl: String,
-        repositories: List<FragmentRepository>,
+        repositories: List<FragmentReadRepository>,
         resolvedFragments: List<Fragment>? = null,
     ): String {
         val allCandidates =

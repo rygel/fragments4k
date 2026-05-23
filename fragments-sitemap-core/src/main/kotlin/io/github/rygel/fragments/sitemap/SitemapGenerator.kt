@@ -1,7 +1,7 @@
 package io.github.rygel.fragments.sitemap
 
 import io.github.rygel.fragments.Fragment
-import io.github.rygel.fragments.FragmentRepository
+import io.github.rygel.fragments.FragmentReadRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -29,7 +29,7 @@ import javax.xml.stream.XMLStreamWriter
  * - Change frequency based on fragment status
  */
 class SitemapGenerator(
-    private val repositories: List<FragmentRepository>,
+    private val repositories: List<FragmentReadRepository>,
     private val siteUrl: String,
     private val lastModified: LocalDateTime? = null,
     /**
@@ -42,7 +42,7 @@ class SitemapGenerator(
     private val excludedTemplates: Set<String> = emptySet(),
 ) {
     constructor(
-        repository: FragmentRepository,
+        repository: FragmentReadRepository,
         siteUrl: String,
         lastModified: LocalDateTime? = null,
         excludedTemplates: Set<String> = emptySet(),
