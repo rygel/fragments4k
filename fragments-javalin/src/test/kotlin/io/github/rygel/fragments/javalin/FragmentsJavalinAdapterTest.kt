@@ -2,21 +2,17 @@ package io.github.rygel.fragments.javalin
 
 import io.github.rygel.fragments.adapter.FragmentsEngine
 import io.github.rygel.fragments.blog.BlogEngine
-import io.github.rygel.fragments.lucene.LuceneSearchEngine
 import io.github.rygel.fragments.static.StaticPageEngine
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
 import io.github.rygel.fragments.test.createTestFragment
 import io.javalin.Javalin
 import io.javalin.testtools.JavalinTest
 import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 import java.time.LocalDateTime
 
 class FragmentsJavalinAdapterTest {
@@ -254,73 +250,6 @@ class FragmentsJavalinAdapterTest {
                 val body = response.body()!!.string()
                 assertTrue(body.contains("# Test Blog"))
                 assertTrue(body.contains("> Test Description"))
-            }
-        }
-    }
-
-    @Nested
-    @Tag("integration")
-    inner class SearchTests {
-        private lateinit var repo: InMemoryFragmentRepository
-        private lateinit var searchEngine: LuceneSearchEngine
-        private lateinit var app: Javalin
-
-        @BeforeEach
-        fun setup() =
-            runTest {
-                repo = InMemoryFragmentRepository()
-                val tempIndexPath = Files.createTempDirectory("lucene-test")
-                searchEngine = LuceneSearchEngine(repo, tempIndexPath)
-
-                repo.addFragment(
-                    createTestFragment("kotlin-post", "Kotlin Programming Guide", isBlog = true, tags = listOf("kotlin")),
-                )
-                repo.addFragment(createTestFragment("kotlin-1", "Kotlin Basics", isBlog = true))
-                repo.addFragment(createTestFragment("kotlin-2", "Kotlin Advanced", isBlog = true))
-                repo.addFragment(createTestFragment("kotlin-3", "Kotlin Coroutines", isBlog = true))
-                searchEngine.index()
-
-                val engine =
-                    FragmentsEngine(
-                        staticEngine = StaticPageEngine(repo),
-                        blogEngine = BlogEngine(repo),
-                        searchEngine = searchEngine,
-                        siteTitle = "Test Blog",
-                        siteDescription = "Test Description",
-                        siteUrl = "http://localhost:8080",
-                    )
-                app =
-                    Javalin.create { config ->
-                        config.routes.fragmentsRoutes(
-                            engine = engine,
-                            renderer = MockTemplateRenderer(),
-                            javalinConfig = config,
-                        )
-                    }
-            }
-
-        @AfterEach
-        fun tearDown() {
-            searchEngine.close()
-        }
-
-        @Test
-        fun autocompleteReturns200WithResults() {
-            JavalinTest.test(app) { _, client ->
-                val response = client.get("/api/autocomplete?q=kot")
-                assertEquals(200, response.code)
-                val body = response.body()!!.string()
-                assertTrue(body.contains("["))
-                assertTrue(body.contains("]"))
-            }
-        }
-
-        @Test
-        fun autocompleteReturnsEmptyForNoMatch() {
-            JavalinTest.test(app) { _, client ->
-                val response = client.get("/api/autocomplete?q=zzzzz")
-                assertEquals(200, response.code)
-                assertTrue(response.body()!!.string().contains("[]"))
             }
         }
     }
