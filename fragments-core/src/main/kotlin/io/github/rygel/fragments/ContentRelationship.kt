@@ -70,8 +70,6 @@ enum class RelationshipType {
  * @property maxRelatedByCategory Maximum number of related fragments surfaced via shared categories.
  * @property maxRelatedByContent Maximum number of related fragments surfaced via content similarity.
  * @property excludeCurrentLanguage When `true`, related fragments in the same language are excluded
- *   (useful for translation-focused relationship lists).
- * @property excludeCurrentAuthor When `true`, fragments by the same author are excluded from related results.
  * @property minSharedTags Minimum number of tags two fragments must share to be considered tag-related.
  * @property minSharedCategories Minimum number of categories two fragments must share to be considered
  *   category-related.
@@ -80,8 +78,6 @@ data class RelationshipConfig(
     val maxRelatedByTag: Int = 5,
     val maxRelatedByCategory: Int = 3,
     val maxRelatedByContent: Int = 5,
-    val excludeCurrentLanguage: Boolean = false,
-    val excludeCurrentAuthor: Boolean = false,
     val minSharedTags: Int = 2,
     val minSharedCategories: Int = 2,
 )

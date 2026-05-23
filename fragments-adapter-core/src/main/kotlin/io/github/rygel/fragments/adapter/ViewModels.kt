@@ -22,8 +22,6 @@ data class BlogOverviewViewModel(
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
     val isPartialRender: Boolean = false,
-    val tag: String? = null,
-    val category: String? = null,
     val navigationMenu: List<NavigationLink> = emptyList(),
     val pagination: PaginationInfo = PaginationInfo(1, 1, false, false, ""),
     val footer: FooterConfig? = null,

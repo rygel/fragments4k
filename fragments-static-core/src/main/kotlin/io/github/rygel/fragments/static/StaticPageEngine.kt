@@ -9,7 +9,7 @@ class StaticPageEngine(
 ) {
     fun getRepository(): FragmentReadRepository = repository
 
-    suspend fun getPage(slug: String): Fragment? = repository.getBySlug(slug)
+    suspend fun getPage(slug: String): Fragment? = repository.getBySlug(slug)?.takeIf { isStaticTemplate(it.template) }
 
     suspend fun getAllStaticPages(includeDrafts: Boolean = false): List<Fragment> {
         val allFragments =
@@ -18,7 +18,12 @@ class StaticPageEngine(
             } else {
                 repository.getAllVisible()
             }
-        return allFragments
-            .filter { it.template == FragmentTemplates.STATIC || it.template.isEmpty() || it.template == FragmentTemplates.DEFAULT }
+        return allFragments.filter { isStaticTemplate(it.template) }
+    }
+
+    companion object {
+        private val STATIC_TEMPLATES = setOf(FragmentTemplates.STATIC, FragmentTemplates.DEFAULT, "page")
+
+        fun isStaticTemplate(template: String): Boolean = template in STATIC_TEMPLATES || template.isEmpty()
     }
 }

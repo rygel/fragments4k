@@ -102,8 +102,9 @@ fun RoutesConfig.fragmentsRoutes(
     }
 
     get("/blog") { ctx ->
+        val page = ctx.queryParam("page")?.toIntOrNull() ?: 1
         ctx.handleAsync {
-            val pageResult = engine.getBlogOverview(page = 1)
+            val pageResult = engine.getBlogOverview(page = page)
             val viewModel = engine.createBlogOverviewViewModel(pageResult, isHtmxRequest(ctx))
             render(ctx, FragmentTemplates.BLOG_OVERVIEW, viewModel)
         }

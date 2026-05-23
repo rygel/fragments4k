@@ -255,7 +255,7 @@ data class FragmentViewModel(
                         if (other.categories.contains(category)) score += 1.5
                     }
 
-                    if (fragment.template == FragmentTemplates.BLOG && other.template == FragmentTemplates.BLOG) {
+                    if (fragment.template in FragmentTemplates.BLOG_TEMPLATES && other.template in FragmentTemplates.BLOG_TEMPLATES) {
                         score += 0.5
                     }
 

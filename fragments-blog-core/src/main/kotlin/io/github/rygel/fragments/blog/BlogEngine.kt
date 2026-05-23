@@ -73,8 +73,8 @@ class BlogEngine(
                 byYear = blogPosts.filter { it.date != null }.groupBy { it.date!!.year },
                 byYearMonth = byYearMonth,
                 byAuthor = byAuthor,
-                allTags = blogPosts.flatMap { it.tags }.groupingBy { it }.eachCount(),
-                allCategories = blogPosts.flatMap { it.categories }.groupingBy { it }.eachCount(),
+                allTags = blogPosts.flatMap { it.tags }.groupingBy { it.lowercase() }.eachCount(),
+                allCategories = blogPosts.flatMap { it.categories }.groupingBy { it.lowercase() }.eachCount(),
             )
         blogIndex = index
         indexSnapshot = visible

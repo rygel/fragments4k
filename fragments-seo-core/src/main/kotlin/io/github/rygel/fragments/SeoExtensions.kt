@@ -18,8 +18,10 @@ fun Fragment.seoMetadata(
         }
 
     val description =
-        this.previewTextOnly.take(160).let {
-            if (it.length >= 160) "$it..." else it
+        if (this.previewTextOnly.length > 160) {
+            this.previewTextOnly.take(157) + "..."
+        } else {
+            this.previewTextOnly
         }
 
     val resolvedAuthor = author ?: this.author

@@ -7,7 +7,6 @@ import io.github.rygel.fragments.AuthorViewModel
 import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
 import io.github.rygel.fragments.FragmentReadRepository
-import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.LlmsTxtGenerator
 import io.github.rygel.fragments.NavigationLink
@@ -269,7 +268,7 @@ class FragmentsEngine(
 
         val staticPages =
             staticResults
-                .filter { it.template == FragmentTemplates.STATIC || it.template.isEmpty() || it.template == FragmentTemplates.DEFAULT }
+                .filter { StaticPageEngine.isStaticTemplate(it.template) }
 
         val blogPosts =
             blogResults
