@@ -249,7 +249,7 @@ class ProjectGeneratorTest {
 
         val pomContent = dir.resolve("pom.xml").readText()
         assertTrue(
-            pomContent.contains("<java.version>17</java.version>"),
+            pomContent.contains("<java.version>21</java.version>"),
             "pom.xml should declare java.version property",
         )
         assertTrue(
@@ -257,7 +257,7 @@ class ProjectGeneratorTest {
             "pom.xml should declare kotlin.version property",
         )
         assertTrue(
-            pomContent.contains("<fragments.version>0.6.6</fragments.version>"),
+            pomContent.contains("<fragments.version>0.6.7</fragments.version>"),
             "pom.xml should declare fragments.version property",
         )
     }
@@ -269,7 +269,7 @@ class ProjectGeneratorTest {
 
         val pomContent = dir.resolve("pom.xml").readText()
         assertTrue(
-            pomContent.contains("<http4k.version>6.31.1.0</http4k.version>"),
+            pomContent.contains("<http4k.version>6.47.0.0</http4k.version>"),
             "pom.xml should declare http4k.version property",
         )
         assertTrue(
@@ -285,7 +285,7 @@ class ProjectGeneratorTest {
 
         val pomContent = dir.resolve("pom.xml").readText()
         assertTrue(
-            pomContent.contains("<javalin.version>7.1.0</javalin.version>"),
+            pomContent.contains("<javalin.version>7.2.2</javalin.version>"),
             "pom.xml should declare javalin.version property",
         )
     }
@@ -297,7 +297,7 @@ class ProjectGeneratorTest {
 
         val pomContent = dir.resolve("pom.xml").readText()
         assertTrue(
-            pomContent.contains("<spring-boot.version>3.3.2</spring-boot.version>"),
+            pomContent.contains("<spring-boot.version>4.0.6</spring-boot.version>"),
             "pom.xml should declare spring-boot.version property",
         )
     }
