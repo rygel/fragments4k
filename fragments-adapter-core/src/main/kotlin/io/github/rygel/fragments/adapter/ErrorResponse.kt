@@ -20,11 +20,15 @@ data class ErrorResponse(
                     400 to badRequest(e.message ?: "Invalid request")
                 }
 
-                is FragmentError.NotFound -> {
-                    404 to notFound(e.message ?: "Resource not found")
-                }
+        is FragmentError.NotFound -> {
+            404 to notFound(e.message ?: "Resource not found")
+        }
 
-                is FragmentError -> {
+        is IllegalArgumentException -> {
+            400 to badRequest(e.message ?: "Invalid request")
+        }
+
+        is FragmentError -> {
                     500 to internalError()
                 }
 
