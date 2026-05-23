@@ -2,17 +2,18 @@ package io.github.rygel.fragments.javalin
 
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
-import io.github.rygel.fragments.TextEscapeUtils
 import io.github.rygel.fragments.adapter.ErrorResponse
 import io.github.rygel.fragments.adapter.FragmentsEngine
 import io.javalin.config.JavalinConfig
 import io.javalin.config.RoutesConfig
+import io.javalin.http.ContentType
 import io.javalin.http.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CompletableFuture
 
@@ -49,6 +50,12 @@ fun RoutesConfig.fragmentsRoutes(
         }
     }
 
+    fun toJson(error: ErrorResponse) =
+        JSONObject()
+            .put("status", error.status)
+            .put("error", error.error)
+            .put("message", error.message)
+
     exception(Exception::class.java) { e, ctx ->
         val (statusCode, errorResponse) = ErrorResponse.fromException(e)
         if (statusCode < 500) {
@@ -56,19 +63,14 @@ fun RoutesConfig.fragmentsRoutes(
         } else {
             logger.error("Server error", e)
         }
-        ctx.status(statusCode).json(errorResponse)
+        ctx
+            .status(statusCode)
+            .contentType(ContentType.JSON)
+            .result(toJson(errorResponse).toString())
     }
-
     val render: (Context, String, Any) -> Unit = { ctx, template, viewModel ->
         val html = renderer?.render(template, viewModel) ?: ""
         ctx.html(html)
-    }
-
-    fun Context.writeJson(error: ErrorResponse) {
-        contentType("application/json")
-        val escapedError = TextEscapeUtils.escapeJson(error.error)
-        val escapedMessage = TextEscapeUtils.escapeJson(error.message)
-        result("{\"status\":${error.status},\"error\":\"$escapedError\",\"message\":\"$escapedMessage\"}")
     }
 
     val isHtmxRequest: (Context) -> Boolean = { ctx ->
@@ -91,7 +93,10 @@ fun RoutesConfig.fragmentsRoutes(
                 val viewModel = engine.createContentViewModel(fragment, isHtmxRequest(ctx))
                 render(ctx, fragment.template, viewModel)
             } else {
-                ctx.status(404).writeJson(ErrorResponse.notFound("Page not found: $slug"))
+                ctx
+                    .status(404)
+                    .contentType(ContentType.JSON)
+                    .result(toJson(ErrorResponse.notFound("Page not found: $slug")).toString())
             }
         }
     }
@@ -123,7 +128,10 @@ fun RoutesConfig.fragmentsRoutes(
                 val viewModel = engine.createContentViewModel(fragment, isHtmxRequest(ctx))
                 render(ctx, fragment.template, viewModel)
             } else {
-                ctx.status(404).writeJson(ErrorResponse.notFound("Post not found"))
+                ctx
+                    .status(404)
+                    .contentType(ContentType.JSON)
+                    .result(toJson(ErrorResponse.notFound("Post not found")).toString())
             }
         }
     }

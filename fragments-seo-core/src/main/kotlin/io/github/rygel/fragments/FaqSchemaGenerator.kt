@@ -1,5 +1,8 @@
 package io.github.rygel.fragments
 
+import org.json.JSONArray
+import org.json.JSONObject
+
 /**
  * A question/answer pair for FAQ structured data generation.
  */
@@ -31,32 +34,25 @@ object FaqSchemaGenerator {
     fun generate(faqItems: List<FaqItem>): String {
         if (faqItems.isEmpty()) return ""
 
-        return buildString {
-            append("{\n")
-            append("""  "@context": "https://schema.org",""")
-            append("\n")
-            append("""  "@type": "FAQPage",""")
-            append("\n")
-            append("""  "mainEntity": [""")
-            append("\n")
-            faqItems.forEachIndexed { index, entry ->
-                append("    {\n")
-                append("""      "@type": "Question",""")
-                append("\n")
-                append("""      "name": "${TextEscapeUtils.escapeJson(entry.question)}",""")
-                append("\n")
-                append("      \"acceptedAnswer\": {\n")
-                append("""        "@type": "Answer",""")
-                append("\n")
-                append("""        "text": "${TextEscapeUtils.escapeJson(entry.answer)}"""")
-                append("\n")
-                append("      }\n")
-                append("    }")
-                if (index < faqItems.size - 1) append(",")
-                append("\n")
-            }
-            append("  ]\n")
-            append("}")
+        val mainEntity = JSONArray()
+        faqItems.forEach { entry ->
+            mainEntity.put(
+                JSONObject()
+                    .put("@type", "Question")
+                    .put("name", entry.question)
+                    .put(
+                        "acceptedAnswer",
+                        JSONObject()
+                            .put("@type", "Answer")
+                            .put("text", entry.answer),
+                    ),
+            )
         }
+
+        return JSONObject()
+            .put("@context", "https://schema.org")
+            .put("@type", "FAQPage")
+            .put("mainEntity", mainEntity)
+            .toString(2)
     }
 }
