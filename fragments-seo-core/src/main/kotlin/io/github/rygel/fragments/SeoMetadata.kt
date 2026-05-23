@@ -36,11 +36,11 @@ data class SeoMetadata(
 
         tags.add("""<meta property="og:title" content="${TextEscapeUtils.escapeHtml(ogTitle ?: title)}">""")
         tags.add("""<meta property="og:description" content="${TextEscapeUtils.escapeHtml(ogDescription ?: description)}">""")
-        tags.add("""<meta property="og:url" content="$canonicalUrl">""")
+        tags.add("""<meta property="og:url" content="${TextEscapeUtils.escapeHtml(canonicalUrl)}">""")
         tags.add("""<meta property="og:type" content="$ogType">""")
 
         ogSiteName?.let { tags.add("""<meta property="og:site_name" content="${TextEscapeUtils.escapeHtml(it)}">""") }
-        ogImage?.let { tags.add("""<meta property="og:image" content="$it">""") }
+        ogImage?.let { tags.add("""<meta property="og:image" content="${TextEscapeUtils.escapeHtml(it)}">""") }
 
         if (ogType == "article") {
             author?.let { tags.add("""<meta property="article:author" content="${TextEscapeUtils.escapeHtml(it)}">""") }
@@ -63,7 +63,7 @@ data class SeoMetadata(
         tags.add("""<meta name="twitter:title" content="${TextEscapeUtils.escapeHtml(twitterTitle ?: title)}">""")
         tags.add("""<meta name="twitter:description" content="${TextEscapeUtils.escapeHtml(twitterDescription ?: description)}">""")
 
-        (twitterImage ?: ogImage)?.let { tags.add("""<meta name="twitter:image" content="$it">""") }
+        (twitterImage ?: ogImage)?.let { tags.add("""<meta name="twitter:image" content="${TextEscapeUtils.escapeHtml(it)}">""") }
 
         return tags
     }
@@ -79,8 +79,8 @@ data class SeoMetadata(
 
         author?.let { tags.add("""<meta name="author" content="${TextEscapeUtils.escapeHtml(it)}">""") }
 
-        tags.add("""<meta name="robots" content="$robots">""")
-        tags.add("""<link rel="canonical" href="$canonicalUrl">""")
+        tags.add("""<meta name="robots" content="${TextEscapeUtils.escapeHtml(robots)}">""")
+        tags.add("""<link rel="canonical" href="${TextEscapeUtils.escapeHtml(canonicalUrl)}">""")
 
         return tags
     }
