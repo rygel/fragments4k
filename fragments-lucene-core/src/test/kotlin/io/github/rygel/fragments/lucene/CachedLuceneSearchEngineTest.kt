@@ -27,7 +27,6 @@ class CachedLuceneSearchEngineTest {
                 fragmentTtl = Duration.ofMinutes(5),
                 listTtl = Duration.ofMinutes(2),
                 relationshipTtl = Duration.ofMinutes(10),
-                parsedContentTtl = Duration.ofMinutes(30),
                 maxSize = 100L,
             )
         cachedEngine = CachedLuceneSearchEngine(delegate, fragmentCache)

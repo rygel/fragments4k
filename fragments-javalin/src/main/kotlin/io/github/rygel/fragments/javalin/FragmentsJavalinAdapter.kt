@@ -4,16 +4,8 @@ import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.TextEscapeUtils
-import io.github.rygel.fragments.adapter.ArchiveViewModel
-import io.github.rygel.fragments.adapter.AuthorPageViewModel
-import io.github.rygel.fragments.adapter.BlogOverviewViewModel
-import io.github.rygel.fragments.adapter.CategoryViewModel
-import io.github.rygel.fragments.adapter.ContentViewModel
 import io.github.rygel.fragments.adapter.ErrorResponse
 import io.github.rygel.fragments.adapter.FragmentsEngine
-import io.github.rygel.fragments.adapter.HomeViewModel
-import io.github.rygel.fragments.adapter.SearchViewModel
-import io.github.rygel.fragments.adapter.TagViewModel
 import io.javalin.config.JavalinConfig
 import io.javalin.config.RoutesConfig
 import io.javalin.http.Context
@@ -86,12 +78,7 @@ fun RoutesConfig.fragmentsRoutes(
     get("/") { ctx ->
         ctx.handleAsync {
             val fragments = engine.getHome()
-            val viewModel =
-                HomeViewModel(
-                    fragments = fragments.map { FragmentViewModel(it, isHtmxRequest(ctx), siteUrl = engine.siteUrl) },
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createHomeViewModel(fragments, isHtmxRequest(ctx))
             render(ctx, FragmentTemplates.INDEX, viewModel)
         }
     }
@@ -101,15 +88,7 @@ fun RoutesConfig.fragmentsRoutes(
         ctx.handleAsync {
             val fragment = engine.getPage(slug)
             if (fragment != null) {
-                val fragmentViewModel = FragmentViewModel(fragment, isHtmxRequest(ctx), siteUrl = engine.siteUrl)
-                val viewModel =
-                    ContentViewModel(
-                        viewModel = fragmentViewModel,
-                        templateName = fragment.template,
-                        navigationMenu = engine.nav(),
-                        footer = engine.footer(),
-                        socialShareLinks = engine.socialShareLinks(fragment.title, fragment.url),
-                    )
+                val viewModel = engine.createContentViewModel(fragment, isHtmxRequest(ctx))
                 render(ctx, fragment.template, viewModel)
             } else {
                 ctx.status(404).writeJson(ErrorResponse.notFound("Page not found: $slug"))
@@ -120,23 +99,7 @@ fun RoutesConfig.fragmentsRoutes(
     get("/blog") { ctx ->
         ctx.handleAsync {
             val pageResult = engine.getBlogOverview(page = 1)
-            val viewModel =
-                BlogOverviewViewModel(
-                    fragments = pageResult.items.map { FragmentViewModel(it, isHtmxRequest(ctx), siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isHtmxRequest(ctx),
-                    navigationMenu = engine.nav(),
-                    pagination =
-                        engine.pagination(
-                            currentPage = pageResult.currentPage,
-                            totalPages = pageResult.totalPages,
-                            basePath = "/blog",
-                        ),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createBlogOverviewViewModel(pageResult, isHtmxRequest(ctx))
             render(ctx, FragmentTemplates.BLOG_OVERVIEW, viewModel)
         }
     }
@@ -145,23 +108,7 @@ fun RoutesConfig.fragmentsRoutes(
         val page = ctx.pathParam("page").toIntOrNull() ?: 1
         ctx.handleAsync {
             val pageResult = engine.getBlogOverview(page = page)
-            val viewModel =
-                BlogOverviewViewModel(
-                    fragments = pageResult.items.map { FragmentViewModel(it, isHtmxRequest(ctx), siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isHtmxRequest(ctx),
-                    navigationMenu = engine.nav(),
-                    pagination =
-                        engine.pagination(
-                            currentPage = pageResult.currentPage,
-                            totalPages = pageResult.totalPages,
-                            basePath = "/blog",
-                        ),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createBlogOverviewViewModel(pageResult, isHtmxRequest(ctx))
             render(ctx, FragmentTemplates.BLOG_OVERVIEW, viewModel)
         }
     }
@@ -173,15 +120,7 @@ fun RoutesConfig.fragmentsRoutes(
         ctx.handleAsync {
             val fragment = engine.getBlogPost(year, month, slug)
             if (fragment != null) {
-                val fragmentViewModel = FragmentViewModel(fragment, isHtmxRequest(ctx), siteUrl = engine.siteUrl)
-                val viewModel =
-                    ContentViewModel(
-                        viewModel = fragmentViewModel,
-                        templateName = fragment.template,
-                        navigationMenu = engine.nav(),
-                        footer = engine.footer(),
-                        socialShareLinks = engine.socialShareLinks(fragment.title, fragment.url),
-                    )
+                val viewModel = engine.createContentViewModel(fragment, isHtmxRequest(ctx))
                 render(ctx, fragment.template, viewModel)
             } else {
                 ctx.status(404).writeJson(ErrorResponse.notFound("Post not found"))
@@ -208,24 +147,7 @@ fun RoutesConfig.fragmentsRoutes(
         val page = ctx.queryParam("page")?.toIntOrNull() ?: 1
         ctx.handleAsync {
             val pageResult = engine.getByTag(tag, page)
-            val viewModel =
-                TagViewModel(
-                    tag = tag,
-                    fragments = pageResult.items.map { FragmentViewModel(it, isHtmxRequest(ctx), siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isHtmxRequest(ctx),
-                    navigationMenu = engine.nav(),
-                    pagination =
-                        engine.pagination(
-                            currentPage = pageResult.currentPage,
-                            totalPages = pageResult.totalPages,
-                            basePath = "/blog/tag/$tag",
-                        ),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createTagViewModel(tag, pageResult, isHtmxRequest(ctx))
             render(ctx, FragmentTemplates.BLOG_OVERVIEW, viewModel)
         }
     }
@@ -235,24 +157,7 @@ fun RoutesConfig.fragmentsRoutes(
         val page = ctx.queryParam("page")?.toIntOrNull() ?: 1
         ctx.handleAsync {
             val pageResult = engine.getByCategory(category, page)
-            val viewModel =
-                CategoryViewModel(
-                    category = category,
-                    fragments = pageResult.items.map { FragmentViewModel(it, isHtmxRequest(ctx), siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isHtmxRequest(ctx),
-                    navigationMenu = engine.nav(),
-                    pagination =
-                        engine.pagination(
-                            currentPage = pageResult.currentPage,
-                            totalPages = pageResult.totalPages,
-                            basePath = "/blog/category/$category",
-                        ),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createCategoryViewModel(category, pageResult, isHtmxRequest(ctx))
             render(ctx, FragmentTemplates.BLOG_OVERVIEW, viewModel)
         }
     }
@@ -263,26 +168,7 @@ fun RoutesConfig.fragmentsRoutes(
         ctx.handleAsync {
             val pageResult = engine.getByAuthor(slug, page)
             val authorViewModel = engine.getAuthor(slug)
-            val viewModel =
-                AuthorPageViewModel(
-                    authorSlug = slug,
-                    authorName = authorViewModel?.name,
-                    author = authorViewModel,
-                    fragments = pageResult.items.map { FragmentViewModel(it, isHtmxRequest(ctx), siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isHtmxRequest(ctx),
-                    navigationMenu = engine.nav(),
-                    pagination =
-                        engine.pagination(
-                            currentPage = pageResult.currentPage,
-                            totalPages = pageResult.totalPages,
-                            basePath = "/blog/author/$slug",
-                        ),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createAuthorPageViewModel(slug, pageResult, authorViewModel, isHtmxRequest(ctx))
             render(ctx, FragmentTemplates.BLOG_OVERVIEW, viewModel)
         }
     }
@@ -292,23 +178,7 @@ fun RoutesConfig.fragmentsRoutes(
         val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
         ctx.handleAsync {
             val fragments = engine.getByYear(yearInt)
-            val viewModel =
-                ArchiveViewModel(
-                    type = "year",
-                    year = year,
-                    fragments = fragments.map { FragmentViewModel(it, isHtmxRequest(ctx), siteUrl = engine.siteUrl) },
-                    siteTitle = engine.siteTitle,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    archiveYearLinks =
-                        engine.generateArchiveYearLinks(
-                            currentYear = yearInt,
-                        ),
-                    archiveBreadcrumbs =
-                        engine.generateArchiveBreadcrumbs(
-                            currentYear = yearInt,
-                        ),
-                )
+            val viewModel = engine.createArchiveViewModel("year", year, null, fragments, isHtmxRequest(ctx), yearInt, null)
             render(ctx, FragmentTemplates.ARCHIVE, viewModel)
         }
     }
@@ -321,26 +191,7 @@ fun RoutesConfig.fragmentsRoutes(
 
         ctx.handleAsync {
             val fragments = engine.getByYearMonth(yearInt, monthInt)
-            val viewModel =
-                ArchiveViewModel(
-                    type = "year-month",
-                    year = year,
-                    month = month,
-                    fragments = fragments.map { FragmentViewModel(it, isHtmxRequest(ctx), siteUrl = engine.siteUrl) },
-                    siteTitle = engine.siteTitle,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    archiveMonthLinks =
-                        engine.generateArchiveMonthLinks(
-                            year = yearInt,
-                            currentMonth = monthInt,
-                        ),
-                    archiveBreadcrumbs =
-                        engine.generateArchiveBreadcrumbs(
-                            currentYear = yearInt,
-                            currentMonth = monthInt,
-                        ),
-                )
+            val viewModel = engine.createArchiveViewModel("month", year, month, fragments, isHtmxRequest(ctx), yearInt, monthInt)
             render(ctx, FragmentTemplates.ARCHIVE, viewModel)
         }
     }
@@ -382,15 +233,7 @@ fun RoutesConfig.fragmentsRoutes(
         val query = ctx.queryParam("q") ?: throw IllegalArgumentException("Query parameter 'q' is required")
         ctx.handleAsync {
             val results = engine.search(query)
-            val viewModel =
-                SearchViewModel(
-                    query = query,
-                    results = results.map { FragmentViewModel(it.fragment, isHtmxRequest(ctx), siteUrl = engine.siteUrl) },
-                    siteTitle = engine.siteTitle,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    searchForm = engine.searchForm(),
-                )
+            val viewModel = engine.createSearchViewModel(query, results, isHtmxRequest(ctx))
             render(ctx, FragmentTemplates.SEARCH, viewModel)
         }
     }

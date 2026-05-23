@@ -1,17 +1,8 @@
 package io.github.rygel.fragments.quarkus
 
-import io.github.rygel.fragments.AuthorViewModel
 import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentViewModel
-import io.github.rygel.fragments.adapter.ArchiveViewModel
-import io.github.rygel.fragments.adapter.AuthorPageViewModel
-import io.github.rygel.fragments.adapter.BlogOverviewViewModel
-import io.github.rygel.fragments.adapter.CategoryViewModel
-import io.github.rygel.fragments.adapter.ContentViewModel
 import io.github.rygel.fragments.adapter.FragmentsEngine
-import io.github.rygel.fragments.adapter.HomeViewModel
-import io.github.rygel.fragments.adapter.SearchViewModel
-import io.github.rygel.fragments.adapter.TagViewModel
 import jakarta.inject.Inject
 import jakarta.ws.rs.DefaultValue
 import jakarta.ws.rs.GET
@@ -36,13 +27,7 @@ class FragmentsQuarkusResource
         ): Response {
             val fragments = engine.getHome()
             val isPartial = isHtmxRequest(headers)
-            val viewModel =
-                HomeViewModel(
-                    fragments = fragments.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                    isPartialRender = isPartial,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createHomeViewModel(fragments, isPartial)
             return Response.ok(viewModel).build()
         }
 
@@ -55,14 +40,7 @@ class FragmentsQuarkusResource
             val fragment = engine.getPage(slug)
             val isPartial = isHtmxRequest(headers)
             return if (fragment != null) {
-                val contentViewModel =
-                    ContentViewModel(
-                        viewModel = FragmentViewModel(fragment, isPartial, siteUrl = engine.siteUrl),
-                        templateName = fragment.template,
-                        navigationMenu = engine.nav(),
-                        footer = engine.footer(),
-                        socialShareLinks = engine.socialShareLinks(fragment.title, fragment.url),
-                    )
+                val contentViewModel = engine.createContentViewModel(fragment, isPartial)
                 Response.ok(contentViewModel).build()
             } else {
                 throw FragmentError.NotFound(slug)
@@ -77,18 +55,7 @@ class FragmentsQuarkusResource
         ): Response {
             val pageResult = engine.getBlogOverview(page ?: 1)
             val isPartial = isHtmxRequest(headers)
-            val viewModel =
-                BlogOverviewViewModel(
-                    fragments = pageResult.items.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isPartial,
-                    navigationMenu = engine.nav(),
-                    pagination = engine.pagination(pageResult.currentPage, pageResult.totalPages, "/blog"),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createBlogOverviewViewModel(pageResult, isPartial)
             return Response.ok(viewModel).build()
         }
 
@@ -110,14 +77,7 @@ class FragmentsQuarkusResource
             val fragment = engine.getBlogPost(year, month, slug)
             val isPartial = isHtmxRequest(headers)
             return if (fragment != null) {
-                val contentViewModel =
-                    ContentViewModel(
-                        viewModel = FragmentViewModel(fragment, isPartial, siteUrl = engine.siteUrl),
-                        templateName = fragment.template,
-                        navigationMenu = engine.nav(),
-                        footer = engine.footer(),
-                        socialShareLinks = engine.socialShareLinks(fragment.title, fragment.url),
-                    )
+                val contentViewModel = engine.createContentViewModel(fragment, isPartial)
                 Response.ok(contentViewModel).build()
             } else {
                 throw FragmentError.NotFound(slug)
@@ -133,19 +93,7 @@ class FragmentsQuarkusResource
         ): Response {
             val pageResult = engine.getByTag(tag, page ?: 1)
             val isPartial = isHtmxRequest(headers)
-            val viewModel =
-                TagViewModel(
-                    tag = tag,
-                    fragments = pageResult.items.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isPartial,
-                    navigationMenu = engine.nav(),
-                    pagination = engine.pagination(pageResult.currentPage, pageResult.totalPages, "/blog/tag/$tag"),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createTagViewModel(tag, pageResult, isPartial)
             return Response.ok(viewModel).build()
         }
 
@@ -158,19 +106,7 @@ class FragmentsQuarkusResource
         ): Response {
             val pageResult = engine.getByCategory(category, page ?: 1)
             val isPartial = isHtmxRequest(headers)
-            val viewModel =
-                CategoryViewModel(
-                    category = category,
-                    fragments = pageResult.items.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isPartial,
-                    navigationMenu = engine.nav(),
-                    pagination = engine.pagination(pageResult.currentPage, pageResult.totalPages, "/blog/category/$category"),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createCategoryViewModel(category, pageResult, isPartial)
             return Response.ok(viewModel).build()
         }
 
@@ -184,21 +120,7 @@ class FragmentsQuarkusResource
             val pageResult = engine.getByAuthor(slug, page ?: 1)
             val isPartial = isHtmxRequest(headers)
             val author = engine.getAuthor(slug)
-            val viewModel =
-                AuthorPageViewModel(
-                    authorSlug = slug,
-                    authorName = author?.name,
-                    author = author,
-                    fragments = pageResult.items.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                    currentPage = pageResult.currentPage,
-                    totalPages = pageResult.totalPages,
-                    hasNext = pageResult.hasNext,
-                    hasPrevious = pageResult.hasPrevious,
-                    isPartialRender = isPartial,
-                    navigationMenu = engine.nav(),
-                    pagination = engine.pagination(pageResult.currentPage, pageResult.totalPages, "/blog/author/$slug"),
-                    footer = engine.footer(),
-                )
+            val viewModel = engine.createAuthorPageViewModel(slug, pageResult, author, isPartial)
             return Response.ok(viewModel).build()
         }
 
@@ -246,17 +168,7 @@ class FragmentsQuarkusResource
             val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
             val fragments = engine.getByYear(yearInt)
             val isPartial = isHtmxRequest(headers)
-            val viewModel =
-                ArchiveViewModel(
-                    type = "year",
-                    year = year,
-                    fragments = fragments.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                    siteTitle = engine.siteTitle,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    archiveYearLinks = engine.generateArchiveYearLinks(currentYear = yearInt),
-                    archiveBreadcrumbs = engine.generateArchiveBreadcrumbs(currentYear = yearInt),
-                )
+            val viewModel = engine.createArchiveViewModel("year", year, null, fragments, isPartial, yearInt, null)
             return Response.ok(viewModel).build()
         }
 
@@ -271,18 +183,7 @@ class FragmentsQuarkusResource
             val monthInt = month.toIntOrNull() ?: throw IllegalArgumentException("Invalid month")
             val fragments = engine.getByYearMonth(yearInt, monthInt)
             val isPartial = isHtmxRequest(headers)
-            val viewModel =
-                ArchiveViewModel(
-                    type = "year-month",
-                    year = year,
-                    month = month,
-                    fragments = fragments.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                    siteTitle = engine.siteTitle,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    archiveMonthLinks = engine.generateArchiveMonthLinks(year = yearInt, currentMonth = monthInt),
-                    archiveBreadcrumbs = engine.generateArchiveBreadcrumbs(currentYear = yearInt, currentMonth = monthInt),
-                )
+            val viewModel = engine.createArchiveViewModel("year-month", year, month, fragments, isPartial, yearInt, monthInt)
             return Response.ok(viewModel).build()
         }
 
@@ -295,15 +196,7 @@ class FragmentsQuarkusResource
             if (query.isNullOrBlank()) throw IllegalArgumentException("Query parameter 'q' is required")
             val results = engine.search(query)
             val isPartial = isHtmxRequest(headers)
-            val viewModel =
-                SearchViewModel(
-                    query = query,
-                    results = results.map { FragmentViewModel(it.fragment, isPartial, siteUrl = engine.siteUrl) },
-                    siteTitle = engine.siteTitle,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    searchForm = engine.searchForm(),
-                )
+            val viewModel = engine.createSearchViewModel(query, results, isPartial)
             return Response.ok(viewModel).build()
         }
 

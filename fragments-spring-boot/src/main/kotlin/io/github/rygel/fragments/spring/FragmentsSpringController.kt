@@ -1,17 +1,8 @@
 package io.github.rygel.fragments.spring
 
-import io.github.rygel.fragments.AuthorViewModel
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
-import io.github.rygel.fragments.adapter.ArchiveViewModel
-import io.github.rygel.fragments.adapter.AuthorPageViewModel
-import io.github.rygel.fragments.adapter.BlogOverviewViewModel
-import io.github.rygel.fragments.adapter.CategoryViewModel
-import io.github.rygel.fragments.adapter.ContentViewModel
 import io.github.rygel.fragments.adapter.FragmentsEngine
-import io.github.rygel.fragments.adapter.HomeViewModel
-import io.github.rygel.fragments.adapter.SearchViewModel
-import io.github.rygel.fragments.adapter.TagViewModel
 import io.github.rygel.fragments.lucene.SearchSuggestion
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpStatus
@@ -45,15 +36,7 @@ class FragmentsSpringController(
     ): String {
         val fragments = engine.getHome()
         val isPartial = engine.isHtmxRequest(htmxRequest)
-        model.addAttribute(
-            "viewModel",
-            HomeViewModel(
-                fragments = fragments.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                isPartialRender = isPartial,
-                navigationMenu = engine.nav(),
-                footer = engine.footer(),
-            ),
-        )
+        model.addAttribute("viewModel", engine.createHomeViewModel(fragments, isPartial))
         return FragmentTemplates.INDEX
     }
 
@@ -66,16 +49,7 @@ class FragmentsSpringController(
         val fragment = engine.getPage(slug)
         val isPartial = engine.isHtmxRequest(htmxRequest)
         return if (fragment != null) {
-            model.addAttribute(
-                "viewModel",
-                ContentViewModel(
-                    viewModel = FragmentViewModel(fragment, isPartial, siteUrl = engine.siteUrl),
-                    templateName = fragment.template,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    socialShareLinks = engine.socialShareLinks(fragment.title, fragment.url),
-                ),
-            )
+            model.addAttribute("viewModel", engine.createContentViewModel(fragment, isPartial))
             fragment.template
         } else {
             "error/404"
@@ -90,20 +64,7 @@ class FragmentsSpringController(
     ): String {
         val pageResult = engine.getBlogOverview(page)
         val isPartial = engine.isHtmxRequest(htmxRequest)
-        model.addAttribute(
-            "viewModel",
-            BlogOverviewViewModel(
-                fragments = pageResult.items.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                currentPage = pageResult.currentPage,
-                totalPages = pageResult.totalPages,
-                hasNext = pageResult.hasNext,
-                hasPrevious = pageResult.hasPrevious,
-                isPartialRender = isPartial,
-                navigationMenu = engine.nav(),
-                pagination = engine.pagination(pageResult.currentPage, pageResult.totalPages, "/blog"),
-                footer = engine.footer(),
-            ),
-        )
+        model.addAttribute("viewModel", engine.createBlogOverviewViewModel(pageResult, isPartial))
         return FragmentTemplates.BLOG_OVERVIEW
     }
 
@@ -125,16 +86,7 @@ class FragmentsSpringController(
         val fragment = engine.getBlogPost(year, month, slug)
         val isPartial = engine.isHtmxRequest(htmxRequest)
         return if (fragment != null) {
-            model.addAttribute(
-                "viewModel",
-                ContentViewModel(
-                    viewModel = FragmentViewModel(fragment, isPartial, siteUrl = engine.siteUrl),
-                    templateName = fragment.template,
-                    navigationMenu = engine.nav(),
-                    footer = engine.footer(),
-                    socialShareLinks = engine.socialShareLinks(fragment.title, fragment.url),
-                ),
-            )
+            model.addAttribute("viewModel", engine.createContentViewModel(fragment, isPartial))
             fragment.template
         } else {
             "error/404"
@@ -150,21 +102,7 @@ class FragmentsSpringController(
     ): String {
         val pageResult = engine.getByTag(tag, page)
         val isPartial = engine.isHtmxRequest(htmxRequest)
-        model.addAttribute(
-            "viewModel",
-            TagViewModel(
-                tag = tag,
-                fragments = pageResult.items.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                currentPage = pageResult.currentPage,
-                totalPages = pageResult.totalPages,
-                hasNext = pageResult.hasNext,
-                hasPrevious = pageResult.hasPrevious,
-                isPartialRender = isPartial,
-                navigationMenu = engine.nav(),
-                pagination = engine.pagination(pageResult.currentPage, pageResult.totalPages, "/blog/tag/$tag"),
-                footer = engine.footer(),
-            ),
-        )
+        model.addAttribute("viewModel", engine.createTagViewModel(tag, pageResult, isPartial))
         return FragmentTemplates.BLOG_OVERVIEW
     }
 
@@ -177,21 +115,7 @@ class FragmentsSpringController(
     ): String {
         val pageResult = engine.getByCategory(category, page)
         val isPartial = engine.isHtmxRequest(htmxRequest)
-        model.addAttribute(
-            "viewModel",
-            CategoryViewModel(
-                category = category,
-                fragments = pageResult.items.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                currentPage = pageResult.currentPage,
-                totalPages = pageResult.totalPages,
-                hasNext = pageResult.hasNext,
-                hasPrevious = pageResult.hasPrevious,
-                isPartialRender = isPartial,
-                navigationMenu = engine.nav(),
-                pagination = engine.pagination(pageResult.currentPage, pageResult.totalPages, "/blog/category/$category"),
-                footer = engine.footer(),
-            ),
-        )
+        model.addAttribute("viewModel", engine.createCategoryViewModel(category, pageResult, isPartial))
         return FragmentTemplates.BLOG_OVERVIEW
     }
 
@@ -205,23 +129,7 @@ class FragmentsSpringController(
         val pageResult = engine.getByAuthor(slug, page)
         val isPartial = engine.isHtmxRequest(htmxRequest)
         val author = engine.getAuthor(slug)
-        model.addAttribute(
-            "viewModel",
-            AuthorPageViewModel(
-                authorSlug = slug,
-                authorName = author?.name,
-                author = author,
-                fragments = pageResult.items.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                currentPage = pageResult.currentPage,
-                totalPages = pageResult.totalPages,
-                hasNext = pageResult.hasNext,
-                hasPrevious = pageResult.hasPrevious,
-                isPartialRender = isPartial,
-                navigationMenu = engine.nav(),
-                pagination = engine.pagination(pageResult.currentPage, pageResult.totalPages, "/blog/author/$slug"),
-                footer = engine.footer(),
-            ),
-        )
+        model.addAttribute("viewModel", engine.createAuthorPageViewModel(slug, pageResult, author, isPartial))
         return FragmentTemplates.BLOG_OVERVIEW
     }
 
@@ -239,16 +147,7 @@ class FragmentsSpringController(
         val isPartial = engine.isHtmxRequest(htmxRequest)
         model.addAttribute(
             "viewModel",
-            ArchiveViewModel(
-                type = "year",
-                year = year,
-                fragments = fragments.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                siteTitle = engine.siteTitle,
-                navigationMenu = engine.nav(),
-                footer = engine.footer(),
-                archiveYearLinks = engine.generateArchiveYearLinks(currentYear = yearInt),
-                archiveBreadcrumbs = engine.generateArchiveBreadcrumbs(currentYear = yearInt),
-            ),
+            engine.createArchiveViewModel("year", year, null, fragments, isPartial, yearInt, null),
         )
         return FragmentTemplates.ARCHIVE
     }
@@ -266,17 +165,7 @@ class FragmentsSpringController(
         val isPartial = engine.isHtmxRequest(htmxRequest)
         model.addAttribute(
             "viewModel",
-            ArchiveViewModel(
-                type = "year-month",
-                year = year,
-                month = month,
-                fragments = fragments.map { FragmentViewModel(it, isPartial, siteUrl = engine.siteUrl) },
-                siteTitle = engine.siteTitle,
-                navigationMenu = engine.nav(),
-                footer = engine.footer(),
-                archiveMonthLinks = engine.generateArchiveMonthLinks(year = yearInt, currentMonth = monthInt),
-                archiveBreadcrumbs = engine.generateArchiveBreadcrumbs(currentYear = yearInt, currentMonth = monthInt),
-            ),
+            engine.createArchiveViewModel("year-month", year, month, fragments, isPartial, yearInt, monthInt),
         )
         return FragmentTemplates.ARCHIVE
     }
@@ -289,17 +178,7 @@ class FragmentsSpringController(
     ): String {
         val results = engine.search(query)
         val isPartial = engine.isHtmxRequest(htmxRequest)
-        model.addAttribute(
-            "viewModel",
-            SearchViewModel(
-                query = query,
-                results = results.map { FragmentViewModel(it.fragment, isPartial, siteUrl = engine.siteUrl) },
-                siteTitle = engine.siteTitle,
-                navigationMenu = engine.nav(),
-                footer = engine.footer(),
-                searchForm = engine.searchForm(),
-            ),
-        )
+        model.addAttribute("viewModel", engine.createSearchViewModel(query, results, isPartial))
         return FragmentTemplates.SEARCH
     }
 

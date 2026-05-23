@@ -44,7 +44,6 @@ data class CacheEntry<T>(
 data class CacheConfiguration(
     val ttl: Duration? = null,
     val maxSize: Long? = null,
-    val enableStatistics: Boolean = true,
     val recordStats: Boolean = true,
 ) {
     companion object {

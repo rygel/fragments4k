@@ -165,20 +165,11 @@ class FileSystemFragmentRepository(
         force: Boolean,
         changedBy: String?,
         reason: String?,
-    ): Result<Fragment> {
-        return withContext(Dispatchers.IO) {
-            val file = getFragmentFile(slug)
-            if (file == null || !file.exists()) {
-                logger.warn("Fragment file not found for slug: $slug")
-                return@withContext Result.failure(FragmentError.NotFound(slug))
-            }
+    ): Result<Fragment> =
+        withContext(Dispatchers.IO) {
+            val currentFragment = findFragmentOrError(slug) ?: return@withContext Result.failure(FragmentError.NotFound(slug))
 
-            val currentFragment = parseFragmentFile(file)
             if (!force && !FragmentStatus.canTransition(currentFragment.status, status)) {
-                val valid =
-                    FragmentStatus
-                        .getValidTransitions(currentFragment.status)
-                        .joinToString(", ") { it.name.lowercase() }
                 logger.warn("Invalid status transition for '{}': {} -> {}", slug, currentFragment.status, status)
                 return@withContext Result.failure(
                     FragmentError.InvalidTransition(
@@ -189,11 +180,11 @@ class FileSystemFragmentRepository(
                 )
             }
 
-            try {
-                val updatedHistory =
-                    currentFragment.statusChangeHistory +
-                        StatusChangeHistory(fromStatus = currentFragment.status, toStatus = status, changedBy = changedBy, reason = reason)
+            val updatedHistory =
+                currentFragment.statusChangeHistory +
+                    StatusChangeHistory(fromStatus = currentFragment.status, toStatus = status, changedBy = changedBy, reason = reason)
 
+            mutateFragmentFile(slug, "update status to $status") { file, _ ->
                 frontMatterWriter.updateFile(
                     file,
                     buildMap {
@@ -201,18 +192,8 @@ class FileSystemFragmentRepository(
                         put("statusChangeHistory", serializeStatusHistory(updatedHistory))
                     },
                 )
-
-                val updatedFragment = parseFragmentFile(file)
-                cacheUpdatedFragment(updatedFragment)
-
-                logger.info("Updated fragment status: $slug -> $status (by: $changedBy, reason: $reason)")
-                Result.success(updatedFragment)
-            } catch (e: IOException) {
-                logger.error("Failed to update fragment status: $slug", e)
-                Result.failure(FragmentError.IoError("Failed to update status of fragment '$slug' to $status: ${e.message}", e))
             }
         }
-    }
 
     /**
      * Serializes a [StatusChangeHistory] list to the YAML-friendly map structure written
@@ -250,6 +231,42 @@ class FileSystemFragmentRepository(
             val updated = cachedFragments.toMutableList().apply { this[index] = fragment }
             cachedFragments = updated
             indexes = FragmentIndexes.build(updated)
+        }
+    }
+
+    private fun findFragmentOrError(slug: String): Fragment? {
+        val file = getFragmentFile(slug)
+        if (file == null || !file.exists()) {
+            logger.warn("Fragment file not found for slug: $slug")
+            return null
+        }
+        return parseFragmentFile(file)
+    }
+
+    private fun mutateFragmentFile(
+        slug: String,
+        operation: String,
+        write: (file: File, currentFragment: Fragment) -> Unit,
+    ): Result<Fragment> {
+        val file = getFragmentFile(slug)
+        if (file == null || !file.exists()) {
+            logger.warn("Fragment file not found for slug: $slug")
+            return Result.failure(FragmentError.NotFound(slug))
+        }
+
+        val currentFragment = parseFragmentFile(file)
+
+        return try {
+            write(file, currentFragment)
+
+            val updatedFragment = parseFragmentFile(file)
+            cacheUpdatedFragment(updatedFragment)
+
+            logger.info("$operation: $slug")
+            Result.success(updatedFragment)
+        } catch (e: IOException) {
+            logger.error("Failed to $operation for fragment: $slug", e)
+            Result.failure(FragmentError.IoError("Failed to $operation for fragment '$slug': ${e.message}", e))
         }
     }
 
@@ -398,18 +415,13 @@ class FileSystemFragmentRepository(
         publishDate: LocalDateTime,
         changedBy: String?,
         reason: String?,
-    ): List<Result<Fragment>> {
-        return withContext(Dispatchers.IO) {
+    ): List<Result<Fragment>> =
+        withContext(Dispatchers.IO) {
             slugs.map { slug ->
-                val file = getFragmentFile(slug)
-                if (file == null || !file.exists()) {
-                    logger.warn("Fragment file not found for slug: $slug")
-                    return@map Result.failure<Fragment>(IllegalArgumentException("Fragment not found: $slug"))
-                }
-
-                val currentFragment = parseFragmentFile(file)
-
-                try {
+                val currentFragment = findFragmentOrError(slug)
+                if (currentFragment == null) {
+                    Result.failure<Fragment>(FragmentError.NotFound(slug))
+                } else {
                     val updatedHistory =
                         currentFragment.statusChangeHistory +
                             StatusChangeHistory(
@@ -419,27 +431,19 @@ class FileSystemFragmentRepository(
                                 reason = reason,
                             )
 
-                    frontMatterWriter.updateFile(
-                        file,
-                        buildMap {
-                            put("status", FragmentStatus.SCHEDULED.name)
-                            put("publishDate", publishDate.toString())
-                            put("statusChangeHistory", serializeStatusHistory(updatedHistory))
-                        },
-                    )
-
-                    val updatedFragment = parseFragmentFile(file)
-                    cacheUpdatedFragment(updatedFragment)
-
-                    logger.info("Scheduled fragment: $slug for $publishDate (by: $changedBy, reason: $reason)")
-                    Result.success(updatedFragment)
-                } catch (e: IOException) {
-                    logger.error("Failed to schedule fragment: $slug", e)
-                    Result.failure(FragmentError.IoError("Failed to schedule fragment '$slug' for $publishDate: ${e.message}", e))
+                    mutateFragmentFile(slug, "schedule for $publishDate") { file, _ ->
+                        frontMatterWriter.updateFile(
+                            file,
+                            buildMap {
+                                put("status", FragmentStatus.SCHEDULED.name)
+                                put("publishDate", publishDate.toString())
+                                put("statusChangeHistory", serializeStatusHistory(updatedHistory))
+                            },
+                        )
+                    }
                 }
             }
         }
-    }
 
     override suspend fun getFragmentsExpiringSoon(threshold: LocalDateTime): List<Fragment> =
         withContext(Dispatchers.IO) {
@@ -529,11 +533,11 @@ class FileSystemFragmentRepository(
 
             val revertedFragment = revisionRepository.revertToRevision(slug, revisionId, changedBy, reason)
             if (revertedFragment.isFailure) {
-                val cause = revertedFragment.exceptionOrNull()
                 return@withContext Result.failure(
                     FragmentError.IoError(
-                        "Revert produced null result for '$slug' revision $revisionId",
-                        IOException("Revert returned null"),
+                        "Revert failed for '$slug' revision $revisionId",
+                        revertedFragment.exceptionOrNull()?.let { if (it is IOException) it else IOException(it) }
+                            ?: IOException("Unknown error"),
                     ),
                 )
             }
@@ -541,12 +545,13 @@ class FileSystemFragmentRepository(
             val result =
                 revertedFragment.getOrNull()
                     ?: return@withContext Result.failure(
-                        IllegalStateException("Revert produced null result for '$slug' revision $revisionId"),
+                        FragmentError.IoError(
+                            "Revert produced null result for '$slug' revision $revisionId",
+                            IOException("Revert returned null"),
+                        ),
                     )
-            try {
-                val file =
-                    getFragmentFile(slug) ?: return@withContext Result.failure(FragmentError.NotFound(slug))
 
+            mutateFragmentFile(slug, "revert to revision $revisionId") { file, _ ->
                 val content = file.readText()
                 val parsed = parser.parse(content)
                 val updatedFrontMatter = parsed.frontMatter.toMutableMap()
@@ -561,14 +566,6 @@ class FileSystemFragmentRepository(
                     }
 
                 file.writeText(newContent)
-
-                val updatedFragment = parseFragmentFile(file)
-                cacheUpdatedFragment(updatedFragment)
-
-                Result.success(updatedFragment)
-            } catch (e: IOException) {
-                logger.error("Failed to revert fragment: $slug", e)
-                Result.failure(FragmentError.IoError("Failed to write reverted fragment '$slug' (revision $revisionId): ${e.message}", e))
             }
         }
 }
