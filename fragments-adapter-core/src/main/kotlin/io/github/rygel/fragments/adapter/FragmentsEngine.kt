@@ -14,6 +14,7 @@ import io.github.rygel.fragments.NavigationLink
 import io.github.rygel.fragments.NavigationMenuGenerator
 import io.github.rygel.fragments.SocialShareGenerator
 import io.github.rygel.fragments.SocialShareLink
+import io.github.rygel.fragments.TextEscapeUtils
 import io.github.rygel.fragments.blog.BlogEngine
 import io.github.rygel.fragments.blog.Page
 import io.github.rygel.fragments.lucene.LuceneSearchEngine
@@ -164,7 +165,7 @@ class FragmentsEngine(
             appendLine("<h3>Related Posts</h3>")
             appendLine("<ul>")
             for (r in related) {
-                appendLine("<li><a href=\"${r.url}\">${r.title}</a></li>")
+                appendLine("<li><a href=\"${TextEscapeUtils.escapeHtml(r.url)}\">${TextEscapeUtils.escapeHtml(r.title)}</a></li>")
             }
             appendLine("</ul>")
         }
