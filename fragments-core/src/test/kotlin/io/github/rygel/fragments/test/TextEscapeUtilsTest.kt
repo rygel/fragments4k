@@ -6,54 +6,6 @@ import org.junit.jupiter.api.Test
 
 class TextEscapeUtilsTest {
     @Test
-    fun testEscapeJsonBackslash() {
-        assertEquals("\\\\", TextEscapeUtils.escapeJson("\\"))
-    }
-
-    @Test
-    fun testEscapeJsonDoubleQuote() {
-        assertEquals("\\\"", TextEscapeUtils.escapeJson("\""))
-    }
-
-    @Test
-    fun testEscapeJsonBackspace() {
-        assertEquals("\\b", TextEscapeUtils.escapeJson("\b"))
-    }
-
-    @Test
-    fun testEscapeJsonNewline() {
-        assertEquals("\\n", TextEscapeUtils.escapeJson("\n"))
-    }
-
-    @Test
-    fun testEscapeJsonCarriageReturn() {
-        assertEquals("\\r", TextEscapeUtils.escapeJson("\r"))
-    }
-
-    @Test
-    fun testEscapeJsonTab() {
-        assertEquals("\\t", TextEscapeUtils.escapeJson("\t"))
-    }
-
-    @Test
-    fun testEscapeJsonPlainString() {
-        assertEquals("hello world", TextEscapeUtils.escapeJson("hello world"))
-    }
-
-    @Test
-    fun testEscapeJsonMixed() {
-        assertEquals(
-            "line1\\nline2\\ttab\\\"quoted\\\"\\bslash\\\\end",
-            TextEscapeUtils.escapeJson("line1\nline2\ttab\"quoted\"\bslash\\end"),
-        )
-    }
-
-    @Test
-    fun testEscapeJsonEmpty() {
-        assertEquals("", TextEscapeUtils.escapeJson(""))
-    }
-
-    @Test
     fun testEscapeHtmlAmpersand() {
         assertEquals("&amp;", TextEscapeUtils.escapeHtml("&"))
     }

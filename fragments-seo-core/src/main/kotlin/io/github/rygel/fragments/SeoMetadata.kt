@@ -1,5 +1,8 @@
 package io.github.rygel.fragments
 
+import org.json.JSONArray
+import org.json.JSONObject
+
 /**
  * SEO metadata for a fragment or page.
  * Provides structured data for search engines and social media sharing.
@@ -83,52 +86,33 @@ data class SeoMetadata(
     }
 
     fun generateJsonLd(): String {
-        val jsonBuilder = StringBuilder()
-        jsonBuilder.append(
-            """
-            {
-                "@context": "https://schema.org",
-                "@type": "${if (ogType == "article") "BlogPosting" else "WebPage"}",
-                "headline": "${TextEscapeUtils.escapeJson(title)}",
-                "description": "${TextEscapeUtils.escapeJson(description)}",
-                "url": "$canonicalUrl"
-            """.trimIndent(),
-        )
+        val json = JSONObject()
+        json.put("@context", "https://schema.org")
+        json.put("@type", if (ogType == "article") "BlogPosting" else "WebPage")
+        json.put("headline", title)
+        json.put("description", description)
+        json.put("url", canonicalUrl)
 
         author?.let {
-            val escapedAuthor = TextEscapeUtils.escapeJson(it)
-            jsonBuilder.append(
-                ",\n                \"author\": {\n                    \"@type\": \"Person\",\n                    \"name\": \"$escapedAuthor\"",
-            )
-            authorUrl?.let { url ->
-                jsonBuilder.append(",\n                    \"url\": \"${TextEscapeUtils.escapeJson(url)}\"")
-            }
+            val authorObj = JSONObject()
+            authorObj.put("@type", "Person")
+            authorObj.put("name", it)
+            authorUrl?.let { url -> authorObj.put("url", url) }
             if (authorSocialLinks.isNotEmpty()) {
-                val linksJson = authorSocialLinks.joinToString(", ") { link -> "\"${TextEscapeUtils.escapeJson(link)}\"" }
-                jsonBuilder.append(",\n                    \"sameAs\": [$linksJson]")
+                authorObj.put("sameAs", JSONArray(authorSocialLinks))
             }
-            jsonBuilder.append("\n                }")
+            json.put("author", authorObj)
         }
 
-        publishedDate?.let {
-            jsonBuilder.append(",\n                \"datePublished\": \"$it\"")
-        }
-
-        modifiedDate?.let {
-            jsonBuilder.append(",\n                \"dateModified\": \"$it\"")
-        }
-
-        ogImage?.let {
-            jsonBuilder.append(",\n                \"image\": \"$it\"")
-        }
+        publishedDate?.let { json.put("datePublished", it) }
+        modifiedDate?.let { json.put("dateModified", it) }
+        ogImage?.let { json.put("image", it) }
 
         if (keywords.isNotEmpty()) {
-            jsonBuilder.append(",\n                \"keywords\": \"${keywords.joinToString(", ") { TextEscapeUtils.escapeJson(it) }}\"")
+            json.put("keywords", keywords.joinToString(", "))
         }
 
-        jsonBuilder.append("\n            }")
-
-        return jsonBuilder.toString()
+        return json.toString(4)
     }
 
     fun generateAllMetaTags(): String =

@@ -1,15 +1,6 @@
 package io.github.rygel.fragments
 
 object TextEscapeUtils {
-    fun escapeJson(text: String): String =
-        text
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\b", "\\b")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("\t", "\\t")
-
     fun escapeHtml(text: String): String =
         text
             .replace("&", "&amp;")

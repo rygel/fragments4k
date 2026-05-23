@@ -1,5 +1,8 @@
 package io.github.rygel.fragments
 
+import org.json.JSONArray
+import org.json.JSONObject
+
 /**
  * Generates Schema.org Person JSON-LD structured data for author pages.
  *
@@ -31,27 +34,21 @@ object PersonSchemaGenerator {
         val personUrl = url ?: authorSlug?.let { "$siteUrl/blog/author/$it" }
         val personId = authorSlug?.let { "$siteUrl/blog/author/$it#person" }
 
-        return buildString {
-            append("{\n")
-            append("    \"@context\": \"https://schema.org\",\n")
-            append("    \"@type\": \"Person\",\n")
-            personId?.let { append("    \"@id\": \"${TextEscapeUtils.escapeJson(it)}\",\n") }
-            append("    \"name\": \"${TextEscapeUtils.escapeJson(name)}\"")
-            bio?.let {
-                append(",\n    \"description\": \"${TextEscapeUtils.escapeJson(it)}\"")
-            }
-            image?.let {
-                val resolvedImage = if (it.startsWith("http://") || it.startsWith("https://")) it else "$siteUrl$it"
-                append(",\n    \"image\": \"${TextEscapeUtils.escapeJson(resolvedImage)}\"")
-            }
-            personUrl?.let {
-                append(",\n    \"url\": \"${TextEscapeUtils.escapeJson(it)}\"")
-            }
-            if (socialLinks.isNotEmpty()) {
-                val linksJson = socialLinks.joinToString(", ") { link -> "\"${TextEscapeUtils.escapeJson(link)}\"" }
-                append(",\n    \"sameAs\": [$linksJson]")
-            }
-            append("\n}")
+        val json = JSONObject()
+        json.put("@context", "https://schema.org")
+        json.put("@type", "Person")
+        personId?.let { json.put("@id", it) }
+        json.put("name", name)
+        bio?.let { json.put("description", it) }
+        image?.let {
+            val resolvedImage = if (it.startsWith("http://") || it.startsWith("https://")) it else "$siteUrl$it"
+            json.put("image", resolvedImage)
         }
+        personUrl?.let { json.put("url", it) }
+        if (socialLinks.isNotEmpty()) {
+            json.put("sameAs", JSONArray(socialLinks))
+        }
+
+        return json.toString(4)
     }
 }

@@ -1,5 +1,8 @@
 package io.github.rygel.fragments
 
+import org.json.JSONArray
+import org.json.JSONObject
+
 /**
  * A single breadcrumb entry with a display name and absolute URL.
  *
@@ -31,26 +34,21 @@ object BreadcrumbGenerator {
         siteUrl: String,
         crumbs: List<Breadcrumb>,
     ): String {
-        val items =
-            crumbs.mapIndexed { index, crumb ->
-                buildString {
-                    append("{")
-                    append("\"@type\":\"ListItem\",")
-                    append("\"position\":${index + 1},")
-                    append("\"name\":\"${TextEscapeUtils.escapeJson(crumb.name)}\",")
-                    append("\"item\":\"${TextEscapeUtils.escapeJson(crumb.url)}\"")
-                    append("}")
-                }
-            }
-
-        return buildString {
-            append("{")
-            append("\"@context\":\"https://schema.org\",")
-            append("\"@type\":\"BreadcrumbList\",")
-            append("\"itemListElement\":[")
-            append(items.joinToString(","))
-            append("]")
-            append("}")
+        val items = JSONArray()
+        crumbs.forEachIndexed { index, crumb ->
+            items.put(
+                JSONObject()
+                    .put("@type", "ListItem")
+                    .put("position", index + 1)
+                    .put("name", crumb.name)
+                    .put("item", crumb.url),
+            )
         }
+
+        return JSONObject()
+            .put("@context", "https://schema.org")
+            .put("@type", "BreadcrumbList")
+            .put("itemListElement", items)
+            .toString()
     }
 }
