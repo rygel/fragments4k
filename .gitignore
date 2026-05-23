@@ -6,6 +6,10 @@
 *.nar
 *.kotlin_module
 
+# Stray root-level package directories from classpath leaks
+/io/
+/org/
+
 # Maven target directory
 target/
 */target/
