@@ -227,8 +227,8 @@ class FileSystemFragmentRepositoryTest {
             repository.reload()
 
             val result = repository.getAll().first()
-            assertTrue(result.content.contains("<h1>"))
-            assertTrue(result.content.contains("<strong>"))
+            assertTrue(result.htmlContent.contains("<h1>"))
+            assertTrue(result.htmlContent.contains("<strong>"))
         }
 
     @Test

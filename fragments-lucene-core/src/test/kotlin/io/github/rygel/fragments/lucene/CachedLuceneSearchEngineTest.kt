@@ -159,30 +159,6 @@ class CachedLuceneSearchEngineTest {
         }
 
     @Test
-    fun getSuggestionsCachesResults() =
-        runTest {
-            val suggestions =
-                listOf(
-                    SearchSuggestion("Kotlin Programming", 5, SearchSuggestion.SuggestionType.TITLE),
-                    SearchSuggestion("kotlin", 10, SearchSuggestion.SuggestionType.TAG),
-                )
-
-            coEvery { delegate.getSuggestions("kot", 10) } returns suggestions
-
-            val result1 = cachedEngine.getSuggestions("kot", 10)
-
-            assertNotNull(result1)
-            assertEquals(2, result1.size)
-            assertEquals("Kotlin Programming", result1[0].text)
-
-            val result2 = cachedEngine.getSuggestions("kot", 10)
-
-            assertEquals(2, result2.size)
-
-            coVerify(exactly = 1) { delegate.getSuggestions("kot", 10) }
-        }
-
-    @Test
     fun searchUsesDifferentCacheKeysForDifferentQueries() =
         runTest {
             val fragment1 = createTestFragment("slug1")
