@@ -308,8 +308,7 @@ class InMemoryFragmentRepository : FragmentRepository {
         return Result.success(revisionRepository.saveRevision(fragment, changedBy, reason))
     }
 
-    suspend fun getFragmentRevisions(slug: String): List<io.github.rygel.fragments.FragmentRevision> =
-        revisionRepository.getRevisions(slug)
+    suspend fun getFragmentRevisions(slug: String) = revisionRepository.getRevisions(slug)
 
     suspend fun revertToRevision(
         slug: String,

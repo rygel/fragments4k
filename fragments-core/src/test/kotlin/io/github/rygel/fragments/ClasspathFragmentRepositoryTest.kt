@@ -301,5 +301,4 @@ class ClasspathFragmentRepositoryTest {
             val all = repository.getAll()
             assertEquals(8, all.size)
         }
-
 }

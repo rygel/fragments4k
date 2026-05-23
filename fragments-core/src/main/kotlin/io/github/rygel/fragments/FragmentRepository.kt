@@ -27,4 +27,6 @@ package io.github.rygel.fragments
  * [FileSystemFragmentRepository] delegates to internally. They are NOT on this interface —
  * depend on [FragmentRevisionRepository] directly if you need revision support.
  */
-interface FragmentRepository : FragmentReadRepository, FragmentWriteRepository
+interface FragmentRepository :
+    FragmentReadRepository,
+    FragmentWriteRepository
