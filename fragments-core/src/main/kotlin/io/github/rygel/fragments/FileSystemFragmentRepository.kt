@@ -254,9 +254,9 @@ class FileSystemFragmentRepository(
             return Result.failure(FragmentError.NotFound(slug))
         }
 
-        val currentFragment = parseFragmentFile(file)
-
         return try {
+            val currentFragment = parseFragmentFile(file)
+
             write(file, currentFragment)
 
             val updatedFragment = parseFragmentFile(file)

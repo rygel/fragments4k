@@ -226,7 +226,15 @@ data class Fragment(
      */
     val contentTextOnly: String by lazy {
         if (hasMoreTag) {
-            val moreIndex = htmlContent.indexOf("<!--more-->", ignoreCase = true)
+            val compactIndex = htmlContent.indexOf("<!--more-->", ignoreCase = true)
+            val spacedIndex = htmlContent.indexOf("<!-- more -->", ignoreCase = true)
+            val moreIndex =
+                when {
+                    compactIndex >= 0 && spacedIndex >= 0 -> minOf(compactIndex, spacedIndex)
+                    compactIndex >= 0 -> compactIndex
+                    spacedIndex >= 0 -> spacedIndex
+                    else -> -1
+                }
             if (moreIndex >= 0) {
                 htmlContent.substring(0, moreIndex)
             } else {

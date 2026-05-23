@@ -5,16 +5,16 @@ import java.nio.file.Files
 import java.nio.file.Paths
 
 object ProjectGenerator {
-    private const val JAVA_VERSION = "17"
+    private const val JAVA_VERSION = "21"
     private const val KOTLIN_VERSION = "2.2.0"
-    private const val FRAGMENTS_VERSION = "0.6.6"
-    private const val HTTP4K_VERSION = "6.31.1.0"
-    private const val JAVALIN_VERSION = "7.1.0"
-    private const val SPRING_BOOT_VERSION = "3.3.2"
-    private const val QUARKUS_VERSION = "3.13.3"
-    private const val MICRONAUT_VERSION = "4.5.1"
-    private const val LOGBACK_VERSION = "1.4.14"
-    private const val MAVEN_COMPILER_PLUGIN_VERSION = "3.13.0"
+    private const val FRAGMENTS_VERSION = "0.6.7"
+    private const val HTTP4K_VERSION = "6.47.0.0"
+    private const val JAVALIN_VERSION = "7.2.2"
+    private const val SPRING_BOOT_VERSION = "4.0.6"
+    private const val QUARKUS_VERSION = "3.35.3"
+    private const val MICRONAUT_VERSION = "4.10.11"
+    private const val LOGBACK_VERSION = "1.5.32"
+    private const val MAVEN_COMPILER_PLUGIN_VERSION = "3.15.0"
 
     fun generate(
         projectDir: File,
