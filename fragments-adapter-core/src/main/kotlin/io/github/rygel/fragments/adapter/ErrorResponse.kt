@@ -24,6 +24,10 @@ data class ErrorResponse(
                     404 to notFound(e.message ?: "Resource not found")
                 }
 
+                is IllegalArgumentException -> {
+                    400 to badRequest(e.message ?: "Invalid request")
+                }
+
                 is FragmentError -> {
                     500 to internalError()
                 }
