@@ -24,7 +24,7 @@ Add dependency:
 <dependency>
     <groupId>io.github.rygel</groupId>
     <artifactId>fragments-javalin</artifactId>
-    <version>0.6.2</version>
+    <version>0.6.6</version>
 </dependency>
 ```
 
