@@ -69,7 +69,6 @@ class FragmentsHttp4kAdapterTest {
         searchEngine.close()
     }
 
-
     class StubTemplateRenderer : (Any) -> String {
         override fun invoke(viewModel: Any): String = "Stub template"
     }
