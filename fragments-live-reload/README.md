@@ -20,7 +20,7 @@ Live reload support for Fragments4k development mode.
 <dependency>
     <groupId>io.github.rygel</groupId>
     <artifactId>fragments-live-reload</artifactId>
-    <version>0.6.2</version>
+    <version>0.6.6</version>
 </dependency>
 ```
 

@@ -10,7 +10,7 @@ Import this BOM to manage fragments4k dependency versions in one place.
         <dependency>
             <groupId>io.github.rygel</groupId>
             <artifactId>fragments-bom</artifactId>
-            <version>0.6.2</version>
+            <version>0.6.6</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>

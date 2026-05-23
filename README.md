@@ -53,7 +53,7 @@ Fragments4k turns a directory of Markdown files with YAML front matter into a fu
 <dependency>
     <groupId>io.github.rygel</groupId>
     <artifactId>fragments-http4k</artifactId> <!-- or fragments-javalin, fragments-spring-boot, etc. -->
-    <version>0.6.2</version>
+    <version>0.6.6</version>
 </dependency>
 ```
 
