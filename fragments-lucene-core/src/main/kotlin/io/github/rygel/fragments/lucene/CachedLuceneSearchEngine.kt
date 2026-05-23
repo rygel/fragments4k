@@ -146,31 +146,6 @@ class CachedLuceneSearchEngine(
         return suggestions
     }
 
-    override suspend fun getSuggestions(
-        query: String,
-        limit: Int,
-    ): List<SearchSuggestion> {
-        logger.debug("Getting suggestions for: $query (limit: $limit)")
-
-        val cacheKey = generateSuggestionCacheKey(query, limit)
-
-        val cachedSuggestions = suggestionCache.get(cacheKey)
-        if (cachedSuggestions != null) {
-            logger.debug("Cache hit for suggestions: $cacheKey")
-            return cachedSuggestions
-        }
-
-        logger.debug("Cache miss for suggestions: $cacheKey, executing search")
-        val suggestions = delegate.getSuggestions(query, limit)
-
-        suggestionCache.put(cacheKey, suggestions)
-
-        return suggestions
-    }
-
-    /**
-     * Invalidate all search-related caches
-     */
     override suspend fun invalidateSearchCache() {
         logger.debug("Invalidating search cache")
         searchResultCache.clear()
@@ -285,11 +260,6 @@ interface SearchEngine {
     suspend fun searchByCategory(category: String): List<Fragment>
 
     suspend fun autocomplete(
-        query: String,
-        limit: Int = 10,
-    ): List<SearchSuggestion>
-
-    suspend fun getSuggestions(
         query: String,
         limit: Int = 10,
     ): List<SearchSuggestion>

@@ -1,6 +1,5 @@
 package io.github.rygel.fragments.javalin
 
-import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.TextEscapeUtils
@@ -14,7 +13,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.slf4j.LoggerFactory
 import java.util.concurrent.CompletableFuture
+
+private val logger = LoggerFactory.getLogger("io.github.rygel.fragments.javalin")
 
 fun RoutesConfig.fragmentsRoutes(
     engine: FragmentsEngine,
@@ -47,16 +49,14 @@ fun RoutesConfig.fragmentsRoutes(
         }
     }
 
-    exception(FragmentError.ValidationFailed::class.java) { e, ctx ->
-        ctx.status(400).json(ErrorResponse.badRequest(e.message ?: "Invalid request"))
-    }
-
-    exception(FragmentError.NotFound::class.java) { e, ctx ->
-        ctx.status(404).json(ErrorResponse.notFound(e.message ?: "Resource not found"))
-    }
-
-    exception(FragmentError::class.java) { e, ctx ->
-        ctx.status(500).json(ErrorResponse.internalError())
+    exception(Exception::class.java) { e, ctx ->
+        val (statusCode, errorResponse) = ErrorResponse.fromException(e)
+        if (statusCode < 500) {
+            logger.warn("Client error: {}", e.message)
+        } else {
+            logger.error("Server error", e)
+        }
+        ctx.status(statusCode).json(errorResponse)
     }
 
     val render: (Context, String, Any) -> Unit = { ctx, template, viewModel ->

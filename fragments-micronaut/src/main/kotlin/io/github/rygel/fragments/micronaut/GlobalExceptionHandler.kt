@@ -1,6 +1,5 @@
 package io.github.rygel.fragments.micronaut
 
-import io.github.rygel.fragments.FragmentError
 import io.github.rygel.fragments.adapter.ErrorResponse
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
@@ -16,34 +15,14 @@ class GlobalExceptionHandler : ExceptionHandler<Exception, HttpResponse<ErrorRes
     override fun handle(
         request: HttpRequest<*>,
         exception: Exception,
-    ): HttpResponse<ErrorResponse> =
-        when (exception) {
-            is FragmentError.ValidationFailed -> {
-                logger.warn("Bad request: {}", exception.message)
-                HttpResponse
-                    .status<ErrorResponse>(HttpStatus.BAD_REQUEST)
-                    .body(ErrorResponse(400, "Bad Request", exception.message ?: "Invalid request"))
-            }
-
-            is FragmentError.NotFound -> {
-                logger.warn("Not found: {}", exception.message)
-                HttpResponse
-                    .status<ErrorResponse>(HttpStatus.NOT_FOUND)
-                    .body(ErrorResponse(404, "Not Found", exception.message ?: "Resource not found"))
-            }
-
-            is FragmentError -> {
-                logger.error("Fragment error", exception)
-                HttpResponse
-                    .status<ErrorResponse>(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(ErrorResponse(500, "Internal Server Error", "An unexpected error occurred"))
-            }
-
-            else -> {
-                logger.error("Unhandled exception", exception)
-                HttpResponse
-                    .status<ErrorResponse>(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(ErrorResponse(500, "Internal Server Error", "An unexpected error occurred"))
-            }
+    ): HttpResponse<ErrorResponse> {
+        val (status, body) = ErrorResponse.fromException(exception)
+        when {
+            status < 500 -> logger.warn("Client error: {}", exception.message)
+            else -> logger.error("Server error", exception)
         }
+        return HttpResponse
+            .status<ErrorResponse>(HttpStatus.valueOf(status))
+            .body(body)
+    }
 }

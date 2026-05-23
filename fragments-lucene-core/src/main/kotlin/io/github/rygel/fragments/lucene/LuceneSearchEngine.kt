@@ -232,11 +232,6 @@ class LuceneSearchEngine(
             }
         }
 
-    suspend fun getSuggestions(
-        query: String,
-        limit: Int = 10,
-    ): List<SearchSuggestion> = autocomplete(query, limit)
-
     private fun buildQuery(options: SearchOptions): Query? {
         val tokens = options.query.split(WHITESPACE).filter { it.isNotEmpty() }
         val effectiveOptions =

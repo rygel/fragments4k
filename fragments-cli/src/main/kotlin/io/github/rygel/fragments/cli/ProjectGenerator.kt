@@ -732,7 +732,7 @@ This blog is powered by Fragments4k - a framework-agnostic Markdown-based blog l
 {% for fragment in fragments %}
     <div class="post">
         <h2 class="post-title">{{ fragment.title }}</h2>
-        <div>{{ fragment.content|raw }}</div>
+        <div>{{ fragment.htmlContent|raw }}</div>
     </div>
 {% endfor %}
 {% endblock %}""",
@@ -818,7 +818,7 @@ This blog is powered by Fragments4k - a framework-agnostic Markdown-based blog l
     <main>
         <div th:each="fragment : ${'$'}{viewModel.fragments}">
             <h2 th:text="${'$'}{fragment.title}">Post Title</h2>
-            <div th:utext="${'$'}{fragment.content}">Content</div>
+            <div th:utext="${'$'}{fragment.htmlContent}">Content</div>
         </div>
     </main>
 </body>
@@ -884,7 +884,7 @@ This blog is powered by Fragments4k - a framework-agnostic Markdown-based blog l
         {#for fragment in viewModel.fragments}
             <div class="post">
                 <h2>{fragment.title}</h2>
-                <div>{fragment.content}</div>
+                <div>{fragment.htmlContent}</div>
             </div>
         {/for}
     </main>

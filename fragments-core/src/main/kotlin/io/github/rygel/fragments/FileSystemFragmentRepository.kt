@@ -562,7 +562,7 @@ class FileSystemFragmentRepository(
                         append("---\n")
                         append(frontMatterWriter.serialize(updatedFrontMatter))
                         append("---\n")
-                        append(result.content)
+                        append(result.htmlContent)
                     }
 
                 file.writeText(newContent)

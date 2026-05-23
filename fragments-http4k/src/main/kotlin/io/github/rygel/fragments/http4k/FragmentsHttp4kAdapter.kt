@@ -37,26 +37,22 @@ class FragmentsHttp4kAdapter(
             { request ->
                 try {
                     next(request)
-                } catch (e: FragmentError.ValidationFailed) {
-                    logger.warn("Bad request: {}", e.message)
-                    Response(Status.BAD_REQUEST)
-                        .header("Content-Type", "application/json")
-                        .body(json.asFormatString(ErrorResponse.badRequest(e.message ?: "Invalid request")))
-                } catch (e: FragmentError.NotFound) {
-                    logger.warn("Not found: {}", e.message)
-                    Response(Status.NOT_FOUND)
-                        .header("Content-Type", "application/json")
-                        .body(json.asFormatString(ErrorResponse.notFound(e.message ?: "Resource not found")))
-                } catch (e: FragmentError) {
-                    logger.error("Fragment error", e)
-                    Response(Status.INTERNAL_SERVER_ERROR)
-                        .header("Content-Type", "application/json")
-                        .body(json.asFormatString(ErrorResponse.internalError()))
                 } catch (e: Exception) {
-                    logger.error("Unhandled exception", e)
-                    Response(Status.INTERNAL_SERVER_ERROR)
+                    val (statusCode, errorResponse) = ErrorResponse.fromException(e)
+                    when (statusCode) {
+                        400 -> logger.warn("Bad request: {}", e.message)
+                        404 -> logger.warn("Not found: {}", e.message)
+                        else -> logger.error("Internal error", e)
+                    }
+                    val status =
+                        when (statusCode) {
+                            400 -> Status.BAD_REQUEST
+                            404 -> Status.NOT_FOUND
+                            else -> Status.INTERNAL_SERVER_ERROR
+                        }
+                    Response(status)
                         .header("Content-Type", "application/json")
-                        .body(json.asFormatString(ErrorResponse.internalError()))
+                        .body(json.asFormatString(errorResponse))
                 }
             }
         }

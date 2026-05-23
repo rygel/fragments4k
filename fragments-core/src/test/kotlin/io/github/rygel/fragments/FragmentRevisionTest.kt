@@ -198,7 +198,7 @@ class FragmentRevisionTest {
             val revertedFragment = result.getOrNull()
             assertNotNull(revertedFragment)
             assertEquals("Original Title", revertedFragment!!.title)
-            assertEquals("Original content", revertedFragment.content)
+            assertEquals("Original content", revertedFragment.htmlContent)
             assertEquals("test-fragment", revertedFragment.slug)
         }
 
@@ -405,12 +405,12 @@ class FragmentRevisionTest {
             val revertedFragment = revertResult.getOrNull()
             assertNotNull(revertedFragment)
             assertEquals("Original Title", revertedFragment!!.title)
-            assertEquals("Original content", revertedFragment.content)
+            assertEquals("Original content", revertedFragment.htmlContent)
 
             val currentFragment = repository.getBySlug("test-fragment")
             assertNotNull(currentFragment)
             assertEquals("Original Title", currentFragment!!.title)
-            assertEquals("Original content", currentFragment.content)
+            assertEquals("Original content", currentFragment.htmlContent)
         }
 
     @Test

@@ -279,14 +279,6 @@ data class Fragment(
     }
 }
 
-@Deprecated(
-    "Use htmlContent instead. content was ambiguously named — " +
-        "it holds rendered HTML, not raw markdown.",
-    ReplaceWith("htmlContent"),
-)
-val Fragment.content: String
-    get() = htmlContent
-
 /**
  * Returns the front matter value for [key] as a [String], or `null` if absent or not a string.
  */
