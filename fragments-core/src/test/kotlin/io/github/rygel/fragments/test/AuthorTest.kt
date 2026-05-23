@@ -2,7 +2,7 @@ package io.github.rygel.fragments.test
 
 import io.github.rygel.fragments.Author
 import io.github.rygel.fragments.Fragment
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -13,7 +13,7 @@ import java.time.LocalDateTime
 class AuthorRepositoryTest {
     @Test
     fun testAddAndGetAllAuthors() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -45,7 +45,7 @@ class AuthorRepositoryTest {
 
     @Test
     fun testGetAuthorById() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -68,7 +68,7 @@ class AuthorRepositoryTest {
 
     @Test
     fun testGetAuthorBySlug() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -90,7 +90,7 @@ class AuthorRepositoryTest {
 
     @Test
     fun testGetAuthorBySlugOrId() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -114,7 +114,7 @@ class AuthorRepositoryTest {
 
     @Test
     fun testRegisterNewAuthor() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -132,7 +132,7 @@ class AuthorRepositoryTest {
 
     @Test
     fun testUpdateExistingAuthor() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -160,7 +160,7 @@ class AuthorRepositoryTest {
 
     @Test
     fun testRemoveAuthor() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -183,7 +183,7 @@ class AuthorRepositoryTest {
 
     @Test
     fun testCountAuthors() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -210,7 +210,7 @@ class AuthorRepositoryTest {
 
     @Test
     fun testClearRepository() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -232,7 +232,7 @@ class AuthorRepositoryTest {
 
     @Test
     fun testGetByName() =
-        runBlocking {
+        runTest {
             val repository = InMemoryAuthorRepository()
 
             val author1 =
@@ -256,7 +256,7 @@ class AuthorRepositoryTest {
 class FragmentAuthorFilteringTest {
     @Test
     fun testGetByAuthorId() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -298,7 +298,7 @@ class FragmentAuthorFilteringTest {
 
     @Test
     fun testGetByLegacyAuthorField() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -326,7 +326,7 @@ class FragmentAuthorFilteringTest {
 
     @Test
     fun testGetByMultipleAuthors() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -382,7 +382,7 @@ class FragmentAuthorFilteringTest {
 
     @Test
     fun testPrimaryAuthorReturnsFirstAuthorId() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     slug = "test-post",
@@ -402,7 +402,7 @@ class FragmentAuthorFilteringTest {
 
     @Test
     fun testPrimaryAuthorFallsBackToLegacyAuthor() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     slug = "test-post",
@@ -423,7 +423,7 @@ class FragmentAuthorFilteringTest {
 
     @Test
     fun testPrimaryAuthorReturnsNullWhenNoAuthors() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     slug = "test-post",

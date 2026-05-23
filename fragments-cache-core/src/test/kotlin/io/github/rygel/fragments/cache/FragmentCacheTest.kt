@@ -3,7 +3,7 @@ package io.github.rygel.fragments.cache
 import io.github.rygel.fragments.ContentRelationships
 import io.github.rygel.fragments.Fragment
 import io.github.rygel.fragments.FragmentStatus
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -29,7 +29,7 @@ class FragmentCacheTest {
 
     @Test
     fun getOrComputeFragmentComputesOnMiss() =
-        runBlocking {
+        runTest {
             var computeCalls = 0
 
             val fragment =
@@ -53,7 +53,7 @@ class FragmentCacheTest {
 
     @Test
     fun getOrComputeVisibleFragmentsCachesList() =
-        runBlocking {
+        runTest {
             var computeCalls = 0
 
             val fragments1 =
@@ -80,7 +80,7 @@ class FragmentCacheTest {
 
     @Test
     fun getOrComputeByTagCachesByTag() =
-        runBlocking {
+        runTest {
             var computeCalls = 0
 
             val fragments1 =
@@ -107,7 +107,7 @@ class FragmentCacheTest {
 
     @Test
     fun getOrComputeByCategoryCachesByCategory() =
-        runBlocking {
+        runTest {
             var computeCalls = 0
 
             val fragments1 =
@@ -134,7 +134,7 @@ class FragmentCacheTest {
 
     @Test
     fun getOrComputeByAuthorCachesByAuthor() =
-        runBlocking {
+        runTest {
             var computeCalls = 0
 
             val fragments1 =
@@ -161,7 +161,7 @@ class FragmentCacheTest {
 
     @Test
     fun getOrComputeRelationshipsCachesRelationships() =
-        runBlocking {
+        runTest {
             var computeCalls = 0
             val relationships =
                 ContentRelationships(
@@ -195,7 +195,7 @@ class FragmentCacheTest {
 
     @Test
     fun invalidateFragmentRemovesFragment() =
-        runBlocking {
+        runTest {
             fragmentCache.getOrComputeFragment("test-slug") { createTestFragment("test-slug") }
 
             var computeCalls = 0
@@ -217,7 +217,7 @@ class FragmentCacheTest {
 
     @Test
     fun invalidateFragmentListsClearsListCaches() =
-        runBlocking {
+        runTest {
             fragmentCache.getOrComputeVisibleFragments { listOf(createTestFragment("slug1")) }
             fragmentCache.getOrComputeByTag("kotlin") { listOf(createTestFragment("slug1")) }
             fragmentCache.getOrComputeByCategory("tech") { listOf(createTestFragment("slug1")) }
@@ -243,7 +243,7 @@ class FragmentCacheTest {
 
     @Test
     fun clearAllRemovesAllCaches() =
-        runBlocking {
+        runTest {
             fragmentCache.getOrComputeFragment("test-slug") { createTestFragment("test-slug") }
             fragmentCache.getOrComputeVisibleFragments { listOf(createTestFragment("test-slug")) }
             fragmentCache.getOrComputeRelationships("test-slug") {
@@ -262,7 +262,7 @@ class FragmentCacheTest {
 
     @Test
     fun getStatisticsReturnsReport() =
-        runBlocking {
+        runTest {
             fragmentCache.getOrComputeFragment("test-slug") { createTestFragment("test-slug") }
             fragmentCache.getOrComputeFragment("test-slug") { createTestFragment("test-slug") }
             fragmentCache.getFragment("nonexistent")
@@ -276,7 +276,7 @@ class FragmentCacheTest {
 
     @Test
     fun resetStatisticsClearsAllStats() =
-        runBlocking {
+        runTest {
             fragmentCache.getOrComputeFragment("test-slug") { createTestFragment("test-slug") }
 
             fragmentCache.resetStatistics()
@@ -288,7 +288,7 @@ class FragmentCacheTest {
 
     @Test
     fun overallHitRateCalculatesCorrectly() =
-        runBlocking {
+        runTest {
             fragmentCache.getOrComputeFragment("test-slug") { createTestFragment("test-slug") }
             fragmentCache.getOrComputeVisibleFragments { listOf(createTestFragment("test-slug")) }
 

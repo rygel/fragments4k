@@ -1,7 +1,7 @@
 package io.github.rygel.fragments
 
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -16,13 +16,13 @@ class ContentExpiryTest {
 
     @BeforeEach
     fun setup() =
-        runBlocking {
+        runTest {
             repository = InMemoryFragmentRepository()
         }
 
     @Test
     fun testFragmentExpiryDateProperty() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Test",
@@ -45,7 +45,7 @@ class ContentExpiryTest {
 
     @Test
     fun testGetAllVisibleExcludesExpiredFragments() =
-        runBlocking {
+        runTest {
             val expiredFragment =
                 Fragment(
                     title = "Expired Post",
@@ -97,7 +97,7 @@ class ContentExpiryTest {
 
     @Test
     fun testGetFragmentsExpiringSoon() =
-        runBlocking {
+        runTest {
             val expiringTomorrow =
                 Fragment(
                     title = "Expiring Tomorrow",
@@ -150,7 +150,7 @@ class ContentExpiryTest {
 
     @Test
     fun testExpireFragmentsTransitionsToExpiredStatus() =
-        runBlocking {
+        runTest {
             val fragment =
                 Fragment(
                     title = "Old Post",
@@ -177,7 +177,7 @@ class ContentExpiryTest {
 
     @Test
     fun testExpireFragmentsDoesNotAffectNewContent() =
-        runBlocking {
+        runTest {
             val newFragment =
                 Fragment(
                     title = "New Post",
@@ -202,7 +202,7 @@ class ContentExpiryTest {
 
     @Test
     fun testUnpublishMultipleTransitionsToDraft() =
-        runBlocking {
+        runTest {
             val fragment1 =
                 Fragment(
                     title = "Post 1",
@@ -250,7 +250,7 @@ class ContentExpiryTest {
 
     @Test
     fun testUnpublishMultipleWithPartialFailure() =
-        runBlocking {
+        runTest {
             val fragment1 =
                 Fragment(
                     title = "Post 1",
@@ -290,7 +290,7 @@ class ContentExpiryTest {
 
     @Test
     fun testExpiredFragmentsAreNotVisible() =
-        runBlocking {
+        runTest {
             val expiredFragment =
                 Fragment(
                     title = "Expired",
@@ -312,7 +312,7 @@ class ContentExpiryTest {
 
     @Test
     fun testDraftFragmentsAreNotVisible() =
-        runBlocking {
+        runTest {
             val draftFragment =
                 Fragment(
                     title = "Draft",
@@ -334,7 +334,7 @@ class ContentExpiryTest {
 
     @Test
     fun testExpiryDateNullDoesNotCauseExpiration() =
-        runBlocking {
+        runTest {
             val noExpiryFragment =
                 Fragment(
                     title = "No Expiry",
@@ -360,7 +360,7 @@ class ContentExpiryTest {
 
     @Test
     fun testGetFragmentsExpiringSoonWithDefaultThreshold() =
-        runBlocking {
+        runTest {
             val expiringIn5Days =
                 Fragment(
                     title = "Expiring in 5 Days",
@@ -382,7 +382,7 @@ class ContentExpiryTest {
 
     @Test
     fun testGetFragmentsExpiringSoonOnlyPublished() =
-        runBlocking {
+        runTest {
             val draftExpiring =
                 Fragment(
                     title = "Draft Expiring",

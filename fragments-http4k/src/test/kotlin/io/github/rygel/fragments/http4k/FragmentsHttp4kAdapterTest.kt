@@ -7,7 +7,7 @@ import io.github.rygel.fragments.lucene.LuceneSearchEngine
 import io.github.rygel.fragments.static.StaticPageEngine
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
 import io.github.rygel.fragments.test.createTestFragment
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.http4k.core.HttpHandler
 import org.http4k.core.Method
 import org.http4k.core.Request
@@ -26,6 +26,49 @@ import java.time.LocalDateTime
 
 @Tag("integration")
 class FragmentsHttp4kAdapterTest {
+    private lateinit var repo: InMemoryFragmentRepository
+    private lateinit var searchEngine: LuceneSearchEngine
+    private lateinit var handler: HttpHandler
+
+    @BeforeEach
+    fun setup() =
+        runTest {
+            repo = InMemoryFragmentRepository()
+            val staticEngine = StaticPageEngine(repo)
+            val blogEngine = BlogEngine(repo)
+            val renderer = StubTemplateRenderer()
+            val tempIndexPath = Files.createTempDirectory("lucene-test")
+            searchEngine = LuceneSearchEngine(repo, tempIndexPath)
+
+            repo.addFragment(createTestFragment("kotlin-post", "Kotlin Programming Guide", isBlog = true, tags = listOf("kotlin")))
+            repo.addFragment(createTestFragment("kotlin-1", "Kotlin Basics", isBlog = true))
+            repo.addFragment(createTestFragment("kotlin-2", "Kotlin Advanced", isBlog = true))
+            repo.addFragment(createTestFragment("kotlin-3", "Kotlin Coroutines", isBlog = true))
+            searchEngine.index()
+
+            val engine =
+                FragmentsEngine(
+                    staticEngine = staticEngine,
+                    blogEngine = blogEngine,
+                    searchEngine = searchEngine,
+                    siteTitle = "Test Blog",
+                    siteDescription = "Test Description",
+                    siteUrl = "http://localhost:8080",
+                )
+
+            val adapter =
+                FragmentsHttp4kAdapter(
+                    engine = engine,
+                    renderer = renderer,
+                )
+            handler = adapter.createRoutes()
+        }
+
+    @AfterEach
+    fun tearDown() {
+        searchEngine.close()
+    }
+
     class StubTemplateRenderer : (Any) -> String {
         override fun invoke(viewModel: Any): String = "Stub template"
     }
@@ -37,7 +80,7 @@ class FragmentsHttp4kAdapterTest {
 
         @BeforeEach
         fun setup() =
-            runBlocking {
+            runTest {
                 repo = InMemoryFragmentRepository()
                 val staticEngine = StaticPageEngine(repo)
                 val blogEngine = BlogEngine(repo)
@@ -249,7 +292,7 @@ class FragmentsHttp4kAdapterTest {
 
         @BeforeEach
         fun setup() =
-            runBlocking {
+            runTest {
                 repo = InMemoryFragmentRepository()
                 val staticEngine = StaticPageEngine(repo)
                 val blogEngine = BlogEngine(repo)

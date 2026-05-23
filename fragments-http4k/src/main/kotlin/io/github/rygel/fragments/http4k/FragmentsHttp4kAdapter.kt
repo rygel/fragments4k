@@ -29,6 +29,8 @@ class FragmentsHttp4kAdapter(
 
     private val json = Jackson
 
+    private fun <T> await(block: suspend () -> T): T = runBlocking { block() }
+
     @Suppress("TooGenericExceptionCaught")
     private val errorFilter =
         Filter { next ->
@@ -95,7 +97,7 @@ class FragmentsHttp4kAdapter(
     }
 
     private fun handleHome(request: Request): Response =
-        runBlocking {
+        await {
             val fragments = engine.getHome()
             val vm = engine.createHomeViewModel(fragments, isHtmxRequest(request))
             renderResponse(Http4kViewModel(FragmentTemplates.INDEX, vm))
@@ -103,7 +105,7 @@ class FragmentsHttp4kAdapter(
 
     private fun handlePage(request: Request): Response {
         val slug = request.path("slug") ?: return Response(Status.NOT_FOUND)
-        return runBlocking {
+        return await {
             val fragment = engine.getPage(slug)
             if (fragment != null) {
                 val vm = engine.createContentViewModel(fragment, isHtmxRequest(request))
@@ -116,7 +118,7 @@ class FragmentsHttp4kAdapter(
 
     private fun handleBlogOverview(request: Request): Response {
         val page = request.path("page")?.toIntOrNull() ?: 1
-        return runBlocking {
+        return await {
             val pageResult = engine.getBlogOverview(page)
             val vm = engine.createBlogOverviewViewModel(pageResult, isHtmxRequest(request))
             renderResponse(Http4kViewModel(FragmentTemplates.BLOG_OVERVIEW, vm))
@@ -128,7 +130,7 @@ class FragmentsHttp4kAdapter(
         val month = request.path("month") ?: return Response(Status.NOT_FOUND)
         val slug = request.path("slug") ?: return Response(Status.NOT_FOUND)
 
-        return runBlocking {
+        return await {
             val fragment = engine.getBlogPost(year, month, slug)
             if (fragment != null) {
                 val vm = engine.createContentViewModel(fragment, isHtmxRequest(request))
@@ -142,7 +144,7 @@ class FragmentsHttp4kAdapter(
     private fun handleByTag(request: Request): Response {
         val tag = request.path("tag") ?: return Response(Status.NOT_FOUND)
         val page = request.query("page")?.toIntOrNull() ?: 1
-        return runBlocking {
+        return await {
             val pageResult = engine.getByTag(tag, page)
             val vm = engine.createTagViewModel(tag, pageResult, isHtmxRequest(request))
             renderResponse(Http4kViewModel(FragmentTemplates.BLOG_OVERVIEW, vm))
@@ -152,7 +154,7 @@ class FragmentsHttp4kAdapter(
     private fun handleByCategory(request: Request): Response {
         val category = request.path("category") ?: return Response(Status.NOT_FOUND)
         val page = request.query("page")?.toIntOrNull() ?: 1
-        return runBlocking {
+        return await {
             val pageResult = engine.getByCategory(category, page)
             val vm = engine.createCategoryViewModel(category, pageResult, isHtmxRequest(request))
             renderResponse(Http4kViewModel(FragmentTemplates.BLOG_OVERVIEW, vm))
@@ -162,7 +164,7 @@ class FragmentsHttp4kAdapter(
     private fun handleByAuthor(request: Request): Response {
         val slug = request.path("slug") ?: return Response(Status.NOT_FOUND)
         val page = request.query("page")?.toIntOrNull() ?: 1
-        return runBlocking {
+        return await {
             val pageResult = engine.getByAuthor(slug, page)
             val authorViewModel = engine.getAuthor(slug)
             val vm = engine.createAuthorPageViewModel(slug, pageResult, authorViewModel, isHtmxRequest(request))
@@ -171,7 +173,7 @@ class FragmentsHttp4kAdapter(
     }
 
     private fun handleRss(): Response =
-        runBlocking {
+        await {
             val rssXml = engine.generateRssFeed()
             Response(Status.OK)
                 .header("Content-Type", "application/rss+xml; charset=utf-8")
@@ -179,7 +181,7 @@ class FragmentsHttp4kAdapter(
         }
 
     private fun handleSitemap(): Response =
-        runBlocking {
+        await {
             val sitemapXml = engine.generateSitemap()
             Response(Status.OK)
                 .header("Content-Type", "application/xml; charset=utf-8")
@@ -194,7 +196,7 @@ class FragmentsHttp4kAdapter(
     }
 
     private fun handleLlmsTxt(): Response =
-        runBlocking {
+        await {
             val body = engine.generateLlmsTxt()
             Response(Status.OK)
                 .header("Content-Type", "text/plain; charset=utf-8")
@@ -202,8 +204,8 @@ class FragmentsHttp4kAdapter(
         }
 
     private fun handleSearch(request: Request): Response {
-        val query = request.query("q") ?: throw FragmentError.ValidationFailed("Query parameter 'q' is required")
-        return runBlocking {
+        val query = request.query("q") ?: throw IllegalArgumentException("Query parameter 'q' is required")
+        return await {
             val results = engine.search(query)
             val vm = engine.createSearchViewModel(query, results, isHtmxRequest(request))
             renderResponse(Http4kViewModel(FragmentTemplates.SEARCH, vm))
@@ -213,7 +215,7 @@ class FragmentsHttp4kAdapter(
     private fun handleAutocomplete(request: Request): Response {
         val query = request.query("q") ?: throw FragmentError.ValidationFailed("Query parameter 'q' is required")
         val limit = request.query("limit")?.toIntOrNull() ?: 10
-        return runBlocking {
+        return await {
             val suggestions = engine.autocomplete(query, limit)
             Response(Status.OK)
                 .header("Content-Type", "application/json; charset=utf-8")
@@ -223,8 +225,8 @@ class FragmentsHttp4kAdapter(
 
     private fun handleArchiveYear(request: Request): Response {
         val year = request.path("year") ?: return Response(Status.NOT_FOUND)
-        return runBlocking {
-            val yearInt = year.toIntOrNull() ?: throw FragmentError.ValidationFailed("Invalid year")
+        return await {
+            val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
             val fragments = engine.getByYear(yearInt)
             val vm =
                 engine.createArchiveViewModel(
@@ -243,9 +245,9 @@ class FragmentsHttp4kAdapter(
     private fun handleArchiveYearMonth(request: Request): Response {
         val year = request.path("year") ?: return Response(Status.NOT_FOUND)
         val month = request.path("month") ?: return Response(Status.NOT_FOUND)
-        return runBlocking {
-            val yearInt = year.toIntOrNull() ?: throw FragmentError.ValidationFailed("Invalid year")
-            val monthInt = month.toIntOrNull() ?: throw FragmentError.ValidationFailed("Invalid month")
+        return await {
+            val yearInt = year.toIntOrNull() ?: throw IllegalArgumentException("Invalid year")
+            val monthInt = month.toIntOrNull() ?: throw IllegalArgumentException("Invalid month")
             val fragments = engine.getByYearMonth(yearInt, monthInt)
             val vm =
                 engine.createArchiveViewModel(
@@ -265,7 +267,7 @@ class FragmentsHttp4kAdapter(
         val year = request.path("year") ?: return Response(Status.NOT_FOUND)
         val month = request.path("month") ?: return Response(Status.NOT_FOUND)
         val slug = request.path("slug") ?: return Response(Status.NOT_FOUND)
-        return runBlocking {
+        return await {
             val html = engine.getRelatedPostsFragment(year, month, slug)
             if (html != null) {
                 Response(Status.OK).body(html)

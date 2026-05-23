@@ -5,7 +5,7 @@ import io.github.rygel.fragments.FragmentRepository
 import io.github.rygel.fragments.FragmentStatus
 import io.mockk.coEvery
 import io.mockk.mockk
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,7 +32,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testGeneratedSitemapIsValidXml() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns listOf(fragment("hello-world", "Hello World"))
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap()
             assertValidXml(xml)
@@ -40,7 +40,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testSitemapRootElementIsUrlset() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns emptyList()
             val doc = parseXml(SitemapGenerator(repository, "https://example.com").generateSitemap())
             assertEquals("urlset", doc.documentElement.localName, "root element must be 'urlset'")
@@ -48,7 +48,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testSitemapDeclaresSitemapNamespace() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns emptyList()
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap()
             assertTrue(xml.contains("http://www.sitemaps.org/schemas/sitemap/0.9"), "must declare sitemap namespace")
@@ -56,7 +56,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testSitemapDeclaresImageNamespace() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns emptyList()
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap()
             assertTrue(xml.contains("http://www.google.com/schemas/sitemap-image/1.1"), "must declare image namespace")
@@ -68,7 +68,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testRootUrlIsAlwaysPresent() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns emptyList()
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap()
             assertTrue(xml.contains("<loc>https://example.com</loc>"), "root URL must always be present")
@@ -76,7 +76,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testRootUrlHasPriority10() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns emptyList()
             val doc = parseXml(SitemapGenerator(repository, "https://example.com").generateSitemap())
             val priorities = xpath(doc, "//sm:url[sm:loc='https://example.com']/sm:priority")
@@ -86,7 +86,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testEmptySitemapProducesValidXmlWithOnlyRootUrl() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns emptyList()
             val doc = parseXml(SitemapGenerator(repository, "https://example.com").generateSitemap())
             val urls = xpath(doc, "//sm:url")
@@ -99,7 +99,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testLastmodDatesUseW3cDatetimeFormat() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(fragment("post", "Post", date = LocalDateTime.of(2026, 3, 15, 10, 30)))
             val doc = parseXml(SitemapGenerator(repository, "https://example.com").generateSitemap())
@@ -115,7 +115,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testLastmodDateForKnownFragmentIsCorrect() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(fragment("post", "Post", date = LocalDateTime.of(2026, 3, 15, 10, 30)))
             val doc = parseXml(SitemapGenerator(repository, "https://example.com").generateSitemap())
@@ -126,7 +126,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testLastmodDoesNotContainBareTimeWithoutTimezone() =
-        runBlocking {
+        runTest {
             // ISO_LOCAL_DATE_TIME produces "2026-03-15T10:30:00" — no timezone, invalid per protocol
             coEvery { repository.getAllVisible() } returns
                 listOf(fragment("post", "Post", date = LocalDateTime.of(2026, 3, 15, 10, 30)))
@@ -143,7 +143,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testAllPriorityValuesInRange00To10() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("post-a", "Post A"),
@@ -160,7 +160,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testPriorityValuesUseLocaleIndependentDecimalFormatting() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns listOf(fragment("post", "Post"))
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap()
             assertFalse(xml.contains(","), "priority must use '.' as decimal separator, not ','")
@@ -172,7 +172,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testAllChangefreqValuesAreValidProtocolValues() =
-        runBlocking {
+        runTest {
             val valid = setOf("always", "hourly", "daily", "weekly", "monthly", "yearly", "never")
             coEvery { repository.getAllVisible() } returns listOf(fragment("post", "Post"))
             val doc = parseXml(SitemapGenerator(repository, "https://example.com").generateSitemap())
@@ -188,7 +188,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testFragmentResolvedUrlUsedForLoc() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(fragment("hello-world", "Hello World", resolvedUrl = "/blog/2026/03/hello-world"))
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap()
@@ -201,7 +201,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testXmlSpecialCharactersInUrlsAreEscaped() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(fragment("search", "Search", resolvedUrl = "/search?q=test&page=1"))
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap()
@@ -212,7 +212,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testXmlSpecialCharactersInTitlesAreEscaped() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("tom-jerry", "Tom & Jerry <Adventures>", imageUrl = "https://example.com/img/photo.jpg"),
@@ -228,7 +228,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testImageExtensionElementIncludedWhenFragmentHasImage() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(fragment("post", "Post", imageUrl = "https://example.com/img/photo.jpg"))
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap()
@@ -238,7 +238,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testImageElementOmittedWhenFragmentHasNoImage() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns listOf(fragment("post", "Post"))
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap()
             assertValidXml(xml)
@@ -251,7 +251,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testFragmentsFromMultipleRepositoriesAllIncluded() =
-        runBlocking {
+        runTest {
             val repo1 = mockk<FragmentRepository>()
             val repo2 = mockk<FragmentRepository>()
             coEvery { repo1.getAllVisible() } returns listOf(fragment("about", "About"))
@@ -265,7 +265,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testDuplicateSlugsAcrossRepositoriesAppearOnlyOnce() =
-        runBlocking {
+        runTest {
             val repo1 = mockk<FragmentRepository>()
             val repo2 = mockk<FragmentRepository>()
             coEvery { repo1.getAllVisible() } returns listOf(fragment("about", "About"))
@@ -277,7 +277,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testSitemapContainsDateBasedBlogPostUrlsWhenResolvedUrlSet() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("hello-world", "Hello World", resolvedUrl = "/blog/2026/03/hello-world"),
@@ -295,7 +295,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testSitemapContainsStaticPageUrlsWhenResolvedUrlSet() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("about", "About Us", resolvedUrl = "/page/about"),
@@ -317,7 +317,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testFragmentsWithExcludedTemplatesNotIncluded() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("public-page", "Public"),
@@ -340,7 +340,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testFragmentsWithoutResolvedUrlExcludedFromSitemap() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("resolved-post", "Resolved Post", resolvedUrl = "/blog/2026/03/resolved-post"),
@@ -368,7 +368,7 @@ class SitemapGeneratorTest {
 
     @Test
     fun testResolvedFragmentsParameterBypassesRepositoryCall() =
-        runBlocking {
+        runTest {
             val preResolved = listOf(fragment("resolved-post", "Resolved", resolvedUrl = "/blog/2026/03/resolved-post"))
             // repository should not be called — we pass fragments directly
             val xml = SitemapGenerator(repository, "https://example.com").generateSitemap(preResolved)

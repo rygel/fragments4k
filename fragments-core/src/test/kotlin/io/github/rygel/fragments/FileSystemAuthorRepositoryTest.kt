@@ -1,6 +1,6 @@
 package io.github.rygel.fragments
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -35,19 +35,20 @@ class FileSystemAuthorRepositoryTest {
         val authorFile = File(authorsDir, "evil.author.yml")
         authorFile.writeText(maliciousYaml)
 
-        val authors = runBlocking { repository.getAll() }
-        val evilAuthor = authors.firstOrNull { it.slug == "test" }
-        assertTrue(
-            evilAuthor == null || evilAuthor.bio !is javax.script.ScriptEngineManager,
-            "SafeConstructor should prevent arbitrary Java object instantiation via !! tags",
-        )
+        runTest {
+            val authors = repository.getAll()
+            assertTrue(
+                authors.none { it.slug == "test" && it.bio is javax.script.ScriptEngineManager },
+                "SafeConstructor should prevent arbitrary Java object instantiation via !! tags",
+            )
+        }
     }
 
     @Test
     fun rejectsAuthorSlugWithPathTraversal() {
         val author = Author(id = "evil", slug = "../../etc/passwd", name = "Evil")
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.register(author) }
+            runTest { repository.register(author) }
         }
     }
 
@@ -55,7 +56,7 @@ class FileSystemAuthorRepositoryTest {
     fun rejectsAuthorSlugWithSpecialCharacters() {
         val author = Author(id = "test", slug = "hello world!", name = "Test")
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.register(author) }
+            runTest { repository.register(author) }
         }
     }
 
@@ -63,13 +64,13 @@ class FileSystemAuthorRepositoryTest {
     fun rejectsAuthorSlugWithDotDotSegment() {
         val author = Author(id = "dotdot", slug = "..", name = "DotDot")
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.register(author) }
+            runTest { repository.register(author) }
         }
     }
 
     @Test
     fun clearOnlyDeletesAuthorFiles() =
-        runBlocking {
+        runTest {
             val authorsDir = File(tempDir.toFile(), "authors")
             authorsDir.mkdirs()
             val keepFile = File(authorsDir, "important-notes.txt")
@@ -85,7 +86,7 @@ class FileSystemAuthorRepositoryTest {
 
     @Test
     fun acceptsValidAuthorSlug() =
-        runBlocking {
+        runTest {
             val author = Author(id = "john", slug = "john-doe", name = "John Doe")
             repository.register(author)
 
@@ -95,7 +96,7 @@ class FileSystemAuthorRepositoryTest {
 
     @Test
     fun acceptsSingleWordSlug() =
-        runBlocking {
+        runTest {
             val author = Author(id = "alice", slug = "alice", name = "Alice")
             repository.register(author)
 

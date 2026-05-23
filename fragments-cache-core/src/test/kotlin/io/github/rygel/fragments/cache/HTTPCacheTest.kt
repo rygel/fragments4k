@@ -1,6 +1,7 @@
 package io.github.rygel.fragments.cache
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -300,7 +301,7 @@ class HTTPResponseCacheTest {
 
     @Test
     fun putAndGetReturnsCachedResponse() =
-        runBlocking {
+        runTest {
             val headers =
                 HTTPCacheHeaders.public(
                     eTag = "\"abc123\"",
@@ -350,7 +351,7 @@ class HTTPResponseCacheTest {
 
     @Test
     fun invalidateRemovesCachedResponse() =
-        runBlocking {
+        runTest {
             val headers =
                 HTTPCacheHeaders.public(
                     eTag = "\"abc123\"",
@@ -375,7 +376,7 @@ class HTTPResponseCacheTest {
 
     @Test
     fun clearRemovesAllResponses() =
-        runBlocking {
+        runTest {
             val headers =
                 HTTPCacheHeaders.public(
                     eTag = "\"abc123\"",
@@ -402,7 +403,7 @@ class HTTPResponseCacheTest {
 
     @Test
     fun getKeysReturnsAllKeys() =
-        runBlocking {
+        runTest {
             val headers =
                 HTTPCacheHeaders.public(
                     eTag = "\"abc123\"",
@@ -430,7 +431,7 @@ class HTTPResponseCacheTest {
 
     @Test
     fun sizeReturnsCacheSize() =
-        runBlocking {
+        runTest {
             val headers =
                 HTTPCacheHeaders.public(
                     eTag = "\"abc123\"",

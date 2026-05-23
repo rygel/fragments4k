@@ -1,7 +1,7 @@
 package io.github.rygel.fragments
 
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -17,7 +17,7 @@ class ScheduledPublicationJobTest {
 
     @BeforeEach
     fun setup() =
-        runBlocking {
+        runTest {
             repository = InMemoryFragmentRepository()
             repository.addFragment(
                 Fragment(
@@ -72,7 +72,7 @@ class ScheduledPublicationJobTest {
 
     @Test
     fun testExecutePublishesDueFragments() =
-        runBlocking {
+        runTest {
             val result = job.execute(now)
 
             assertEquals(2, result.published)
@@ -90,7 +90,7 @@ class ScheduledPublicationJobTest {
 
     @Test
     fun testExecuteWithCustomThreshold() =
-        runBlocking {
+        runTest {
             val futureThreshold = now.plusHours(2)
             val result = job.execute(futureThreshold)
 
@@ -101,7 +101,7 @@ class ScheduledPublicationJobTest {
 
     @Test
     fun testExecuteWithNoDueFragments() =
-        runBlocking {
+        runTest {
             val pastThreshold = now.minusHours(24)
             val result = job.execute(pastThreshold)
 
@@ -111,7 +111,7 @@ class ScheduledPublicationJobTest {
 
     @Test
     fun testScheduledPublicationResultCalculations() =
-        runBlocking {
+        runTest {
             val result =
                 ScheduledPublicationResult(
                     published = 5,
@@ -127,7 +127,7 @@ class ScheduledPublicationJobTest {
 
     @Test
     fun testScheduledPublicationListenerBeforePublications() =
-        runBlocking {
+        runTest {
             var beforeCalled = false
             var fragmentsBefore: List<Fragment>? = null
 
@@ -156,7 +156,7 @@ class ScheduledPublicationJobTest {
 
     @Test
     fun testScheduledPublicationListenerAfterPublications() =
-        runBlocking {
+        runTest {
             var afterCalled = false
             var resultAfter: ScheduledPublicationResult? = null
 
@@ -185,7 +185,7 @@ class ScheduledPublicationJobTest {
 
     @Test
     fun testGetScheduledFragmentsDueForPublication() =
-        runBlocking {
+        runTest {
             val dueFragments = repository.getScheduledFragmentsDueForPublication(now)
 
             assertEquals(2, dueFragments.size)
@@ -195,7 +195,7 @@ class ScheduledPublicationJobTest {
 
     @Test
     fun testPublishScheduledFragments() =
-        runBlocking {
+        runTest {
             val results = repository.publishScheduledFragments(now)
 
             assertEquals(2, results.size)
@@ -213,7 +213,7 @@ class ContentSchedulingTest {
 
     @BeforeEach
     fun setup() =
-        runBlocking {
+        runTest {
             repository = InMemoryFragmentRepository()
             repository.addFragment(
                 Fragment(
@@ -255,7 +255,7 @@ class ContentSchedulingTest {
 
     @Test
     fun testScheduleMultipleFragments() =
-        runBlocking {
+        runTest {
             val publishDate = now.plusDays(1)
             val results =
                 repository.scheduleMultiple(
@@ -279,7 +279,7 @@ class ContentSchedulingTest {
 
     @Test
     fun testScheduleMultipleWithPartialFailure() =
-        runBlocking {
+        runTest {
             val publishDate = now.plusDays(1)
             val results =
                 repository.scheduleMultiple(
@@ -301,7 +301,7 @@ class ContentSchedulingTest {
 
     @Test
     fun testScheduleFromDraft() =
-        runBlocking {
+        runTest {
             val publishDate = now.plusDays(1)
             val results =
                 repository.scheduleMultiple(
@@ -318,7 +318,7 @@ class ContentSchedulingTest {
 
     @Test
     fun testFragmentIsScheduledProperty() =
-        runBlocking {
+        runTest {
             val draftFragment = repository.getBySlug("draft-post-1")
             assertFalse(draftFragment?.isScheduled == true)
 
@@ -347,7 +347,7 @@ class ContentSchedulingTest {
 
     @Test
     fun testScheduleMultipleWithEmptyList() =
-        runBlocking {
+        runTest {
             val publishDate = now.plusDays(1)
             val results =
                 repository.scheduleMultiple(
@@ -360,7 +360,7 @@ class ContentSchedulingTest {
 
     @Test
     fun testScheduleMultipleWithSamePublishDate() =
-        runBlocking {
+        runTest {
             val publishDate = now.plusHours(6)
             val results =
                 repository.scheduleMultiple(
@@ -376,7 +376,7 @@ class ContentSchedulingTest {
 
     @Test
     fun testGetAllScheduledFragments() =
-        runBlocking {
+        runTest {
             val publishDate = now.plusDays(1)
             repository.scheduleMultiple(
                 slugs = listOf("draft-post-1", "draft-post-2"),
@@ -407,7 +407,7 @@ class PublicationNotificationServiceTest {
 
     @Test
     fun testNoOpNotificationServiceDoesNothing() =
-        runBlocking {
+        runTest {
             val service = NoOpPublicationNotificationService()
 
             service.notifyScheduledPublication(fragment, now.plusDays(1))
@@ -420,7 +420,7 @@ class PublicationNotificationServiceTest {
 
     @Test
     fun testLoggingNotificationServiceCreatesNotifications() =
-        runBlocking {
+        runTest {
             val notifications = mutableListOf<PublicationNotification>()
             val listener =
                 object : PublicationNotificationListener {

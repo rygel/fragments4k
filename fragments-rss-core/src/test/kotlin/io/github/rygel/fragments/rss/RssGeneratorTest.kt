@@ -5,7 +5,7 @@ import io.github.rygel.fragments.FragmentRepository
 import io.github.rygel.fragments.FragmentStatus
 import io.mockk.coEvery
 import io.mockk.mockk
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -17,7 +17,7 @@ class RssGeneratorTest {
 
     @Test
     fun testGeneratedRssFeedIsValidXml() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns listOf(fragment("post", "A Post"))
             val generator = RssGenerator(repository)
 
@@ -27,7 +27,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedContainsChannelMetadata() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns emptyList()
             val generator = RssGenerator(repository)
 
@@ -46,7 +46,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedContainsItemElementsWithCorrectFields() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("hello-world", "Hello World"),
@@ -63,7 +63,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedProperlyEscapesXmlSpecialCharacters() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("post", "Tom & Jerry <Adventures>"),
@@ -79,7 +79,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedIncludesBlogPostsFromMultipleRepositories() =
-        runBlocking {
+        runTest {
             val staticRepo = mockk<FragmentRepository>()
             val blogRepo = mockk<FragmentRepository>()
             coEvery { staticRepo.getAllVisible() } returns listOf(fragment("about", "About", template = "static"))
@@ -96,7 +96,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedExcludesNonBlogTemplates() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("blog-post", "Blog Post", template = "blog"),
@@ -115,7 +115,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedDeduplicatesFragmentsBySlug() =
-        runBlocking {
+        runTest {
             val repo1 = mockk<FragmentRepository>()
             val repo2 = mockk<FragmentRepository>()
             coEvery { repo1.getAllVisible() } returns listOf(fragment("about", "About"))
@@ -132,7 +132,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedIncludesCategoriesAndTags() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("post", "A Post", categories = listOf("tech"), tags = listOf("kotlin")),
@@ -148,7 +148,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedDeclaresAtomNamespaceForSelfLink() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns emptyList()
             val generator = RssGenerator(repository)
 
@@ -161,7 +161,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedWithEmptyFragmentsProducesValidXmlWithNoItems() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns emptyList()
             val generator = RssGenerator(repository)
 
@@ -173,7 +173,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedLimitsOutputTo20Items() =
-        runBlocking {
+        runTest {
             val fragments = (1..30).map { fragment("post-$it", "Post $it") }
             coEvery { repository.getAllVisible() } returns fragments
             val generator = RssGenerator(repository)
@@ -187,7 +187,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedEscapesAmpersandsInUrls() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("search", "Search", url = "/search?q=test&page=1"),
@@ -205,7 +205,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedHandlesFragmentWithNullDate() =
-        runBlocking {
+        runTest {
             val frag =
                 Fragment(
                     title = "No Date",
@@ -231,7 +231,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedEscapesAllXmlSpecialCharactersInDescriptions() =
-        runBlocking {
+        runTest {
             val frag =
                 Fragment(
                     title = "Special",
@@ -255,7 +255,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedSortsItemsByDateDescending() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("old", "Old Post", date = LocalDateTime.of(2025, 1, 1, 10, 0)),
@@ -275,7 +275,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFeedUsesLocaleIndependentDateFormatting() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("post", "A Post", date = LocalDateTime.of(2026, 3, 15, 10, 30, 0)),
@@ -290,7 +290,7 @@ class RssGeneratorTest {
 
     @Test
     fun testFragmentsWithoutResolvedUrlExcludedFromFeed() =
-        runBlocking {
+        runTest {
             coEvery { repository.getAllVisible() } returns
                 listOf(
                     fragment("resolved-post", "Resolved Post"),

@@ -7,7 +7,7 @@ import io.github.rygel.fragments.Fragment
 import io.github.rygel.fragments.FragmentStatus
 import io.github.rygel.fragments.FragmentViewModel
 import io.github.rygel.fragments.RelationshipConfig
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -22,7 +22,7 @@ import java.time.LocalDateTime
 class ContentRelationshipTest {
     @Test
     fun testPreviousNextPostsByDate() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -95,7 +95,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testRelatedByCategories() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -160,7 +160,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testRelatedByContentReferences() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -235,7 +235,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testTranslations() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val englishFragment =
@@ -299,7 +299,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testNoRelationshipsWhenNoMatches() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val sameDate = LocalDateTime.of(2024, 1, 10, 10, 0)
@@ -354,7 +354,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testContentRelationshipsViewModelIntegration() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -416,7 +416,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testExcludeCurrentFromRelated() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -481,7 +481,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testRelationshipConfigLimits() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -638,7 +638,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testEmptyContentReferences() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment =
@@ -802,7 +802,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testRelationshipsAreCachedPerSlug() =
-        runBlocking {
+        runTest {
             createMdFile(
                 "post-1.md",
                 """
@@ -860,7 +860,7 @@ class ContentRelationshipTest {
 
     @Test
     fun testRelationshipsCacheInvalidatedOnReload() =
-        runBlocking {
+        runTest {
             createMdFile(
                 "post-1.md",
                 """

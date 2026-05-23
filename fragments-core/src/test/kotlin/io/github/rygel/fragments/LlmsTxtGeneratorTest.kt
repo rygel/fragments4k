@@ -1,7 +1,7 @@
 package io.github.rygel.fragments
 
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 class LlmsTxtGeneratorTest {
     @Test
     fun generateWithBlogPostsAndPages() =
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
             repo.addFragment(
                 createFragment(
@@ -51,7 +51,7 @@ class LlmsTxtGeneratorTest {
 
     @Test
     fun generateWithOnlyBlogPosts() =
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
             repo.addFragment(
                 createFragment(
@@ -77,7 +77,7 @@ class LlmsTxtGeneratorTest {
 
     @Test
     fun generateWithOnlyPages() =
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
             repo.addFragment(
                 createFragment(
@@ -102,7 +102,7 @@ class LlmsTxtGeneratorTest {
 
     @Test
     fun generateWithEmptyRepository() =
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
 
             val result =
@@ -121,7 +121,7 @@ class LlmsTxtGeneratorTest {
 
     @Test
     fun previewTextIsTruncatedAt160Characters() =
-        runBlocking {
+        runTest {
             val longPreview = "<p>${"A".repeat(200)}</p>"
             val repo = InMemoryFragmentRepository()
             repo.addFragment(
@@ -149,7 +149,7 @@ class LlmsTxtGeneratorTest {
 
     @Test
     fun generateUsesAbsoluteUrls() =
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
             repo.addFragment(
                 createFragment(
@@ -173,7 +173,7 @@ class LlmsTxtGeneratorTest {
 
     @Test
     fun generateStripsTrailingSlashFromSiteUrl() =
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
             repo.addFragment(
                 createFragment(
@@ -198,7 +198,7 @@ class LlmsTxtGeneratorTest {
 
     @Test
     fun blogPostsAreSortedByDateDescending() =
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
             repo.addFragment(
                 createFragment(
@@ -234,7 +234,7 @@ class LlmsTxtGeneratorTest {
 
     @Test
     fun fragmentsWithoutResolvedUrlAreExcluded() =
-        runBlocking {
+        runTest {
             val repo = InMemoryFragmentRepository()
             repo.addFragment(
                 createFragment(

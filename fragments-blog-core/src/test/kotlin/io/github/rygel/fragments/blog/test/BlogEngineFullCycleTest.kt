@@ -3,7 +3,7 @@ package io.github.rygel.fragments.blog.test
 import io.github.rygel.fragments.Fragment
 import io.github.rygel.fragments.blog.BlogEngine
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
@@ -12,7 +12,7 @@ import java.time.LocalDateTime
 class BlogEngineFullCycleTest {
     @Test
     fun blogEngineHandlesFullRequestCycle() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -65,7 +65,7 @@ class BlogEngineFullCycleTest {
 
     @Test
     fun blogEngineHandlesTagFiltering() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =
@@ -128,7 +128,7 @@ class BlogEngineFullCycleTest {
 
     @Test
     fun blogEngineHandlesCategoryFiltering() =
-        runBlocking {
+        runTest {
             val repository = InMemoryFragmentRepository()
 
             val fragment1 =

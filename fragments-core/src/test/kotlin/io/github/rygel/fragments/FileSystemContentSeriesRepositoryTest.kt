@@ -1,6 +1,6 @@
 package io.github.rygel.fragments
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -25,12 +25,12 @@ class FileSystemContentSeriesRepositoryTest {
 
     @AfterEach
     fun tearDown() {
-        runBlocking { repository.reload() }
+        runTest { repository.reload() }
     }
 
     @Test
     fun discoversSeriesFilesWithDefaultExtension() =
-        runBlocking {
+        runTest {
             val seriesDir = tempDir.resolve("series").toFile()
             seriesDir.mkdirs()
             seriesDir.resolve("kotlin-tutorial.series.yml").writeText(
@@ -71,7 +71,7 @@ class FileSystemContentSeriesRepositoryTest {
 
     @Test
     fun ignoresFilesWithoutCorrectExtension() =
-        runBlocking {
+        runTest {
             val seriesDir = tempDir.resolve("series").toFile()
             seriesDir.mkdirs()
             seriesDir.resolve("guide.yml").writeText(
@@ -92,7 +92,7 @@ class FileSystemContentSeriesRepositoryTest {
 
     @Test
     fun discoversSeriesWithCustomExtension() =
-        runBlocking {
+        runTest {
             val customRepo = FileSystemContentSeriesRepository(tempDir, extension = ".ser.yaml")
             val seriesDir = tempDir.resolve("series").toFile()
             seriesDir.mkdirs()
@@ -117,7 +117,7 @@ class FileSystemContentSeriesRepositoryTest {
 
     @Test
     fun deleteSeriesFindsFileByFullExtension() =
-        runBlocking {
+        runTest {
             val seriesDir = tempDir.resolve("series").toFile()
             seriesDir.mkdirs()
             seriesDir.resolve("removable.series.yml").writeText(
@@ -144,7 +144,7 @@ class FileSystemContentSeriesRepositoryTest {
 
     @Test
     fun deleteSeriesReturnsFalseForMissingSlug() =
-        runBlocking {
+        runTest {
             val result = repository.deleteSeries("nonexistent")
             assertTrue(result.isSuccess)
             assertFalse(result.getOrNull() == true)
@@ -152,7 +152,7 @@ class FileSystemContentSeriesRepositoryTest {
 
     @Test
     fun getSeriesBySlugFindsCorrectSeries() =
-        runBlocking {
+        runTest {
             val seriesDir = tempDir.resolve("series").toFile()
             seriesDir.mkdirs()
             seriesDir.resolve("find-me.series.yml").writeText(
@@ -178,7 +178,7 @@ class FileSystemContentSeriesRepositoryTest {
 
     @Test
     fun updateSeriesFindsFileByFullExtension() =
-        runBlocking {
+        runTest {
             val seriesDir = tempDir.resolve("series").toFile()
             seriesDir.mkdirs()
             seriesDir.resolve("updatable.series.yml").writeText(
@@ -211,7 +211,7 @@ class FileSystemContentSeriesRepositoryTest {
 
     @Test
     fun createSeriesRejectsPathTraversalSlug() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "../../etc/passwd",
@@ -225,7 +225,7 @@ class FileSystemContentSeriesRepositoryTest {
 
     @Test
     fun createSeriesRejectsBlankSlug() =
-        runBlocking {
+        runTest {
             val series =
                 ContentSeries(
                     slug = "",
@@ -238,14 +238,14 @@ class FileSystemContentSeriesRepositoryTest {
 
     @Test
     fun deleteSeriesRejectsPathTraversalSlug() =
-        runBlocking {
+        runTest {
             val result = repository.deleteSeries("../../etc/passwd")
             assertTrue(result.isFailure)
         }
 
     @Test
     fun getBySlugRejectsPathTraversalSlug() {
-        runBlocking {
+        runTest {
             assertThrows<IllegalArgumentException> {
                 repository.getBySlug("../secret")
             }

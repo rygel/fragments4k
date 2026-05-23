@@ -4,7 +4,7 @@ import io.github.rygel.fragments.Fragment
 import io.github.rygel.fragments.FragmentStatus
 import io.github.rygel.fragments.FragmentTemplates
 import io.github.rygel.fragments.test.InMemoryFragmentRepository
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -45,7 +45,7 @@ class StaticPageEngineTest {
 
     @Test
     fun testGetPageReturnsMatchingFragment() =
-        runBlocking {
+        runTest {
             val fragment = aFragment(slug = "about")
             repository.addFragment(fragment)
 
@@ -57,13 +57,13 @@ class StaticPageEngineTest {
 
     @Test
     fun testGetPageReturnsNullForMissingSlug() =
-        runBlocking {
+        runTest {
             assertNull(engine.getPage("nonexistent"))
         }
 
     @Test
     fun testGetPagePreservesExistingResolvedUrl() =
-        runBlocking {
+        runTest {
             repository.addFragment(aFragment(slug = "about", resolvedUrl = "/custom/about-page"))
 
             val result = engine.getPage("about")
@@ -74,7 +74,7 @@ class StaticPageEngineTest {
 
     @Test
     fun testGetAllStaticPagesFiltersByTemplate() =
-        runBlocking {
+        runTest {
             repository.addFragment(aFragment(slug = "static-page", template = FragmentTemplates.STATIC))
             repository.addFragment(aFragment(slug = "default-page", template = FragmentTemplates.DEFAULT))
             repository.addFragment(aFragment(slug = "blog-post", template = FragmentTemplates.BLOG))
@@ -89,7 +89,7 @@ class StaticPageEngineTest {
 
     @Test
     fun testGetAllStaticPagesExcludesDraftsByDefault() =
-        runBlocking {
+        runTest {
             repository.addFragment(aFragment(slug = "published", status = FragmentStatus.PUBLISHED))
             repository.addFragment(aFragment(slug = "draft", status = FragmentStatus.DRAFT, visible = false))
 
@@ -101,7 +101,7 @@ class StaticPageEngineTest {
 
     @Test
     fun testGetAllStaticPagesIncludesDraftsWhenFlagSet() =
-        runBlocking {
+        runTest {
             repository.addFragment(aFragment(slug = "published", status = FragmentStatus.PUBLISHED))
             repository.addFragment(aFragment(slug = "draft", status = FragmentStatus.DRAFT, visible = false))
 

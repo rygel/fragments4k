@@ -8,7 +8,7 @@ import io.github.rygel.fragments.RelationshipConfig
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -39,7 +39,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getAllReturnsFromDelegateOnMiss() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a"), createTestFragment("b"))
             coEvery { delegate.getAll() } returns fragments
 
@@ -51,7 +51,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getAllReturnsFromCacheOnHit() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a"))
             coEvery { delegate.getAll() } returns fragments
 
@@ -64,7 +64,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getAllCachesIndividualFragments() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("slug-1"), createTestFragment("slug-2"))
             coEvery { delegate.getAll() } returns fragments
 
@@ -77,7 +77,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getAllVisibleReturnsFromDelegateOnMiss() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a"))
             coEvery { delegate.getAllVisible() } returns fragments
 
@@ -89,7 +89,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getAllVisibleReturnsFromCacheOnHit() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a"))
             coEvery { delegate.getAllVisible() } returns fragments
 
@@ -102,7 +102,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getAllVisibleCachesIndividualFragments() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("slug-x"))
             coEvery { delegate.getAllVisible() } returns fragments
 
@@ -114,7 +114,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getBySlugReturnsFromDelegateOnMiss() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("test-slug")
             coEvery { delegate.getBySlug("test-slug") } returns fragment
 
@@ -127,7 +127,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getBySlugReturnsFromCacheOnHit() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("test-slug")
             coEvery { delegate.getBySlug("test-slug") } returns fragment
 
@@ -140,7 +140,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getBySlugCachesPublishedFragment() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("pub-slug", status = FragmentStatus.PUBLISHED)
             coEvery { delegate.getBySlug("pub-slug") } returns fragment
 
@@ -152,7 +152,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getBySlugDoesNotCacheDraftFragment() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("draft-slug", status = FragmentStatus.DRAFT)
             coEvery { delegate.getBySlug("draft-slug") } returns fragment
 
@@ -164,7 +164,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getBySlugReturnsNullForMissingSlug() =
-        runBlocking {
+        runTest {
             coEvery { delegate.getBySlug("missing") } returns null
 
             val result = cachedRepo.getBySlug("missing")
@@ -174,7 +174,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByYearMonthAndSlugDelegatesDirectly() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("test")
             coEvery { delegate.getByYearMonthAndSlug("2024", "01", "test") } returns fragment
 
@@ -186,7 +186,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByTagReturnsFromDelegateOnMiss() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a", tags = listOf("kotlin")))
             coEvery { delegate.getByTag("kotlin") } returns fragments
 
@@ -198,7 +198,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByTagReturnsFromCacheOnHit() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a", tags = listOf("kotlin")))
             coEvery { delegate.getByTag("kotlin") } returns fragments
 
@@ -211,7 +211,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByCategoryReturnsFromDelegateOnMiss() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a", categories = listOf("tech")))
             coEvery { delegate.getByCategory("tech") } returns fragments
 
@@ -223,7 +223,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByCategoryReturnsFromCacheOnHit() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a", categories = listOf("tech")))
             coEvery { delegate.getByCategory("tech") } returns fragments
 
@@ -236,7 +236,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByStatusDelegatesDirectly() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a", status = FragmentStatus.DRAFT))
             coEvery { delegate.getByStatus(FragmentStatus.DRAFT) } returns fragments
 
@@ -248,7 +248,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByStatusDoesNotCache() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a", status = FragmentStatus.DRAFT))
             coEvery { delegate.getByStatus(FragmentStatus.DRAFT) } returns fragments
 
@@ -260,7 +260,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByAuthorReturnsFromDelegateOnMiss() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a", authorIds = listOf("author1")))
             coEvery { delegate.getByAuthor("author1") } returns fragments
 
@@ -272,7 +272,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByAuthorReturnsFromCacheOnHit() =
-        runBlocking {
+        runTest {
             val fragments = listOf(createTestFragment("a", authorIds = listOf("author1")))
             coEvery { delegate.getByAuthor("author1") } returns fragments
 
@@ -285,7 +285,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByAuthorsDelegatesDirectly() =
-        runBlocking {
+        runTest {
             coEvery { delegate.getByAuthors(any()) } returns emptyList()
 
             cachedRepo.getByAuthors(listOf("a1", "a2"))
@@ -295,7 +295,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getByAuthorsDoesNotCache() =
-        runBlocking {
+        runTest {
             coEvery { delegate.getByAuthors(any()) } returns emptyList()
 
             cachedRepo.getByAuthors(listOf("a1"))
@@ -306,7 +306,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun updateFragmentStatusInvalidatesCacheOnSuccess() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("update-me")
             coEvery { delegate.getAll() } returns listOf(fragment)
             coEvery { delegate.updateFragmentStatus("update-me", FragmentStatus.DRAFT, false, null, null) } returns
@@ -322,7 +322,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun updateFragmentStatusDoesNotInvalidateOnFailure() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("keep-me")
             coEvery { delegate.getAll() } returns listOf(fragment)
             coEvery { delegate.updateFragmentStatus("keep-me", FragmentStatus.DRAFT, false, null, null) } returns
@@ -338,7 +338,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun updateMultipleFragmentsStatusInvalidatesOnSuccess() =
-        runBlocking {
+        runTest {
             val f1 = createTestFragment("a")
             coEvery { delegate.getAll() } returns listOf(f1)
             coEvery {
@@ -355,7 +355,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun publishMultipleInvalidatesCacheOnSuccess() =
-        runBlocking {
+        runTest {
             val f1 = createTestFragment("pub-a")
             coEvery { delegate.getAll() } returns listOf(f1)
             coEvery { delegate.publishMultiple(listOf("pub-a"), null, null) } returns listOf(Result.success(f1))
@@ -370,7 +370,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun unpublishMultipleInvalidatesCacheOnSuccess() =
-        runBlocking {
+        runTest {
             val f1 = createTestFragment("unpub-a")
             coEvery { delegate.getAll() } returns listOf(f1)
             coEvery { delegate.unpublishMultiple(listOf("unpub-a"), null, null) } returns listOf(Result.success(f1))
@@ -385,7 +385,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun archiveMultipleInvalidatesCacheOnSuccess() =
-        runBlocking {
+        runTest {
             val f1 = createTestFragment("arch-a")
             coEvery { delegate.getAll() } returns listOf(f1)
             coEvery { delegate.archiveMultiple(listOf("arch-a"), null, null) } returns listOf(Result.success(f1))
@@ -400,7 +400,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun publishScheduledFragmentsInvalidatesCacheOnSuccess() =
-        runBlocking {
+        runTest {
             val f1 = createTestFragment("sched-a")
             val threshold = LocalDateTime.now()
             coEvery { delegate.getAll() } returns listOf(f1)
@@ -416,7 +416,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun scheduleMultipleInvalidatesCacheOnSuccess() =
-        runBlocking {
+        runTest {
             val f1 = createTestFragment("sch-a")
             val date = LocalDateTime.now().plusDays(1)
             coEvery { delegate.getAll() } returns listOf(f1)
@@ -432,7 +432,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun expireFragmentsInvalidatesCacheOnSuccess() =
-        runBlocking {
+        runTest {
             val f1 = createTestFragment("exp-a")
             val threshold = LocalDateTime.now()
             coEvery { delegate.getAll() } returns listOf(f1)
@@ -448,7 +448,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getRelationshipsReturnsFromDelegateOnMiss() =
-        runBlocking {
+        runTest {
             val rels =
                 ContentRelationships(
                     previous = createTestFragment("prev"),
@@ -469,7 +469,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getRelationshipsReturnsFromCacheOnHit() =
-        runBlocking {
+        runTest {
             val rels =
                 ContentRelationships(
                     previous = createTestFragment("prev"),
@@ -490,7 +490,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getRelationshipsDoesNotCacheNullResult() =
-        runBlocking {
+        runTest {
             coEvery { delegate.getRelationships("missing", any()) } returns null
 
             cachedRepo.getRelationships("missing", RelationshipConfig())
@@ -500,7 +500,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun reloadClearsCacheAndDelegates() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("reload-me")
             coEvery { delegate.getAll() } returns listOf(fragment)
 
@@ -515,7 +515,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun updateFragmentStatusInvalidatesListCaches() =
-        runBlocking {
+        runTest {
             val fragment = createTestFragment("list-inval")
             coEvery { delegate.getAllVisible() } returns listOf(fragment)
             coEvery { delegate.updateFragmentStatus("list-inval", FragmentStatus.DRAFT, false, null, null) } returns
@@ -531,7 +531,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getScheduledFragmentsDueForPublicationDelegatesDirectly() =
-        runBlocking {
+        runTest {
             val threshold = LocalDateTime.now()
             coEvery { delegate.getScheduledFragmentsDueForPublication(threshold) } returns emptyList()
 
@@ -542,7 +542,7 @@ class CachedFragmentRepositoryTest {
 
     @Test
     fun getFragmentsExpiringSoonDelegatesDirectly() =
-        runBlocking {
+        runTest {
             val threshold = LocalDateTime.now()
             coEvery { delegate.getFragmentsExpiringSoon(threshold) } returns emptyList()
 
