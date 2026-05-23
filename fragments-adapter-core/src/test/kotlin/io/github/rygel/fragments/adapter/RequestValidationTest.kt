@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class RequestValidationTest {
-
     @Test
     fun testValidateSlugAcceptsValidSlug() {
         val result = RequestValidation.validateSlug("hello-world")

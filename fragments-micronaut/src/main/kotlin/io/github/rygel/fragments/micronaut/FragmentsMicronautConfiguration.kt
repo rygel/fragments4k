@@ -2,8 +2,8 @@ package io.github.rygel.fragments.micronaut
 
 import io.github.rygel.fragments.FileSystemFragmentRepository
 import io.github.rygel.fragments.FragmentRepository
-import io.github.rygel.fragments.adapter.defaultUrlBuilder
 import io.github.rygel.fragments.adapter.FragmentsEngine
+import io.github.rygel.fragments.adapter.defaultUrlBuilder
 import io.github.rygel.fragments.blog.BlogEngine
 import io.github.rygel.fragments.lucene.LuceneSearchEngine
 import io.github.rygel.fragments.static.StaticPageEngine
@@ -20,12 +20,11 @@ class FragmentsMicronautConfiguration(
     private lateinit var searchEngineBean: LuceneSearchEngine
 
     @Singleton
-    fun fragmentRepository(): FragmentRepository {
-        return FileSystemFragmentRepository(
+    fun fragmentRepository(): FragmentRepository =
+        FileSystemFragmentRepository(
             basePath = fragmentsPath,
             urlBuilder = ::defaultUrlBuilder,
         )
-    }
 
     @Singleton
     fun staticPageEngine(repository: FragmentRepository): StaticPageEngine = StaticPageEngine(repository)
