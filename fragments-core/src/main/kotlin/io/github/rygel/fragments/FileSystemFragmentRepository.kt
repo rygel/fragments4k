@@ -597,10 +597,10 @@ class FileSystemFragmentRepository(
         }
     }
 
-    override suspend fun createRevision(
+    suspend fun createRevision(
         slug: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<FragmentRevision> =
         withContext(Dispatchers.IO) {
             val fragment = getBySlug(slug)
@@ -616,16 +616,16 @@ class FileSystemFragmentRepository(
             }
         }
 
-    override suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> =
+    suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> =
         withContext(Dispatchers.IO) {
             revisionRepository.getRevisions(slug)
         }
 
-    override suspend fun revertToRevision(
+    suspend fun revertToRevision(
         slug: String,
         revisionId: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<Fragment> =
         withContext(Dispatchers.IO) {
             val fragment = getBySlug(slug)

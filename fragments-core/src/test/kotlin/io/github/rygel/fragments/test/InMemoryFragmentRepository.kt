@@ -296,10 +296,10 @@ class InMemoryFragmentRepository : FragmentRepository {
         )
     }
 
-    override suspend fun createRevision(
+    suspend fun createRevision(
         slug: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<io.github.rygel.fragments.FragmentRevision> {
         val fragment = getBySlug(slug)
         if (fragment == null) {
@@ -308,14 +308,14 @@ class InMemoryFragmentRepository : FragmentRepository {
         return Result.success(revisionRepository.saveRevision(fragment, changedBy, reason))
     }
 
-    override suspend fun getFragmentRevisions(slug: String): List<io.github.rygel.fragments.FragmentRevision> =
+    suspend fun getFragmentRevisions(slug: String): List<io.github.rygel.fragments.FragmentRevision> =
         revisionRepository.getRevisions(slug)
 
-    override suspend fun revertToRevision(
+    suspend fun revertToRevision(
         slug: String,
         revisionId: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<Fragment> {
         val fragment = getBySlug(slug)
         if (fragment == null) {

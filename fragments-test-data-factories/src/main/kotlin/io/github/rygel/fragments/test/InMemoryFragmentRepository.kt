@@ -186,19 +186,19 @@ class InMemoryFragmentRepository : FragmentRepository {
         return ContentRelationshipGenerator.generateRelationships(fragment, fragments, config)
     }
 
-    override suspend fun createRevision(
+    suspend fun createRevision(
         slug: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<FragmentRevision> = Result.failure(FragmentError.ReadOnly("InMemoryFragmentRepository does not support revisions"))
 
-    override suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> = emptyList()
+    suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> = emptyList()
 
-    override suspend fun revertToRevision(
+    suspend fun revertToRevision(
         slug: String,
         revisionId: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<Fragment> = Result.failure(FragmentError.ReadOnly("InMemoryFragmentRepository does not support revisions"))
 }
 

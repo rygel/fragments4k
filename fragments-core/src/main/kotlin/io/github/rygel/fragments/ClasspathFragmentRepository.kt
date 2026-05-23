@@ -217,19 +217,19 @@ class ClasspathFragmentRepository(
 
     override suspend fun expireFragments(threshold: LocalDateTime): List<Result<Fragment>> = emptyList()
 
-    override suspend fun createRevision(
+    suspend fun createRevision(
         slug: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<FragmentRevision> = Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only"))
 
-    override suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> = emptyList()
+    suspend fun getFragmentRevisions(slug: String): List<FragmentRevision> = emptyList()
 
-    override suspend fun revertToRevision(
+    suspend fun revertToRevision(
         slug: String,
         revisionId: String,
-        changedBy: String?,
-        reason: String?,
+        changedBy: String? = null,
+        reason: String? = null,
     ): Result<Fragment> = Result.failure(FragmentError.ReadOnly("ClasspathFragmentRepository is read-only"))
 
     // ── Internal ─────────────────────────────────────────────────────────────
