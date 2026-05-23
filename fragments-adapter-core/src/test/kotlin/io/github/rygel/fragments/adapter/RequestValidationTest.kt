@@ -1,169 +1,320 @@
 package io.github.rygel.fragments.adapter
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class RequestValidationTest {
+
     @Test
-    fun testValidSlugIsAccepted() {
-        val result = RequestValidation.validateSlug("my-blog-post")
+    fun testValidateSlugAcceptsValidSlug() {
+        val result = RequestValidation.validateSlug("hello-world")
+        assertEquals("hello-world", result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateSlugAcceptsSimpleSlug() {
+        val result = RequestValidation.validateSlug("test")
         assertTrue(result.isSuccess)
-        assertEquals("my-blog-post", result.getOrThrow())
     }
 
     @Test
-    fun testInvalidSlugIsRejected() {
-        val result = RequestValidation.validateSlug("../etc/passwd")
-        assertTrue(result.isFailure)
+    fun testValidateSlugAcceptsNumericSlug() {
+        val result = RequestValidation.validateSlug("123")
+        assertTrue(result.isSuccess)
     }
 
     @Test
-    fun testSlugWithSpacesIsRejected() {
-        val result = RequestValidation.validateSlug("has spaces")
-        assertTrue(result.isFailure)
-    }
-
-    @Test
-    fun testEmptySlugIsRejected() {
+    fun testValidateSlugRejectsBlank() {
         val result = RequestValidation.validateSlug("")
         assertTrue(result.isFailure)
     }
 
     @Test
-    fun testSlugMaxLength() {
-        val longSlug = "a".repeat(200)
-        val result = RequestValidation.validateSlug(longSlug)
+    fun testValidateSlugRejectsWhitespace() {
+        val result = RequestValidation.validateSlug("   ")
         assertTrue(result.isFailure)
     }
 
     @Test
-    fun testPageNumberIsClampedToMinimum() {
-        val result = RequestValidation.validatePage(-1)
-        assertTrue(result.isSuccess)
-        assertEquals(1, result.getOrThrow())
+    fun testValidateSlugRejectsTooLong() {
+        val result = RequestValidation.validateSlug("a".repeat(129))
+        assertTrue(result.isFailure)
     }
 
     @Test
-    fun testPageNumberIsClampedToMaximum() {
-        val result = RequestValidation.validatePage(10001)
+    fun testValidateSlugAcceptsMaxLength() {
+        val result = RequestValidation.validateSlug("a".repeat(128))
         assertTrue(result.isSuccess)
-        assertEquals(10000, result.getOrThrow())
     }
 
     @Test
-    fun testValidPageNumber() {
+    fun testValidateSlugRejectsUppercase() {
+        val result = RequestValidation.validateSlug("Hello-World")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateSlugRejectsSpecialChars() {
+        val result = RequestValidation.validateSlug("hello_world")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateSlugRejectsDots() {
+        val result = RequestValidation.validateSlug("hello.world")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateSlugRejectsTrailingHyphen() {
+        val result = RequestValidation.validateSlug("hello-")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateSlugRejectsLeadingHyphen() {
+        val result = RequestValidation.validateSlug("-hello")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateTagAcceptsValidTag() {
+        val result = RequestValidation.validateTag("kotlin")
+        assertEquals("kotlin", result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateTagRejectsBlank() {
+        val result = RequestValidation.validateTag("")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateTagRejectsInvalidChars() {
+        val result = RequestValidation.validateTag("Kotlin")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateCategoryAcceptsValid() {
+        val result = RequestValidation.validateCategory("technology")
+        assertEquals("technology", result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateCategoryRejectsBlank() {
+        val result = RequestValidation.validateCategory("")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateAuthorIdAcceptsValid() {
+        val result = RequestValidation.validateAuthorId("john-doe")
+        assertEquals("john-doe", result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateAuthorIdRejectsBlank() {
+        val result = RequestValidation.validateAuthorId("")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidatePageAcceptsValid() {
         val result = RequestValidation.validatePage(5)
-        assertTrue(result.isSuccess)
         assertEquals(5, result.getOrThrow())
     }
 
     @Test
-    fun testAutocompleteLimitIsClamped() {
-        val tooLow = RequestValidation.validateAutocompleteLimit(-1)
-        assertTrue(tooLow.isSuccess)
-        assertEquals(1, tooLow.getOrThrow())
-
-        val tooHigh = RequestValidation.validateAutocompleteLimit(999)
-        assertTrue(tooHigh.isSuccess)
-        assertEquals(50, tooHigh.getOrThrow())
+    fun testValidatePageClampsBelowMinimum() {
+        val result = RequestValidation.validatePage(0)
+        assertEquals(1, result.getOrThrow())
     }
 
     @Test
-    fun testValidAutocompleteLimit() {
-        val result = RequestValidation.validateAutocompleteLimit(10)
-        assertTrue(result.isSuccess)
-        assertEquals(10, result.getOrThrow())
+    fun testValidatePageClampsNegative() {
+        val result = RequestValidation.validatePage(-1)
+        assertEquals(1, result.getOrThrow())
     }
 
     @Test
-    fun testSearchQueryIsTrimmedAndLengthLimited() {
-        val result = RequestValidation.validateSearchQuery("  hello world  ")
-        assertTrue(result.isSuccess)
-        assertEquals("hello world", result.getOrThrow())
+    fun testValidatePageClampsAboveMaximum() {
+        val result = RequestValidation.validatePage(10001)
+        assertEquals(10000, result.getOrThrow())
     }
 
     @Test
-    fun testBlankSearchQueryIsRejected() {
+    fun testValidatePageAcceptsMinimum() {
+        val result = RequestValidation.validatePage(1)
+        assertEquals(1, result.getOrThrow())
+    }
+
+    @Test
+    fun testValidatePageAcceptsMaximum() {
+        val result = RequestValidation.validatePage(10000)
+        assertEquals(10000, result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateMonthAcceptsValid() {
+        val result = RequestValidation.validateMonth(6)
+        assertEquals(6, result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateMonthAcceptsJanuary() {
+        val result = RequestValidation.validateMonth(1)
+        assertEquals(1, result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateMonthAcceptsDecember() {
+        val result = RequestValidation.validateMonth(12)
+        assertEquals(12, result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateMonthRejectsZero() {
+        val result = RequestValidation.validateMonth(0)
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateMonthRejectsThirteen() {
+        val result = RequestValidation.validateMonth(13)
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateMonthRejectsNegative() {
+        val result = RequestValidation.validateMonth(-1)
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateYearAcceptsValid() {
+        val result = RequestValidation.validateYear(2024)
+        assertEquals(2024, result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateYearAcceptsMinimum() {
+        val result = RequestValidation.validateYear(1970)
+        assertEquals(1970, result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateYearAcceptsMaximum() {
+        val result = RequestValidation.validateYear(3000)
+        assertEquals(3000, result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateYearRejectsBelowMinimum() {
+        val result = RequestValidation.validateYear(1969)
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateYearRejectsAboveMaximum() {
+        val result = RequestValidation.validateYear(3001)
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateSearchQueryAcceptsValid() {
+        val result = RequestValidation.validateSearchQuery("kotlin coroutines")
+        assertEquals("kotlin coroutines", result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateSearchQueryTrimsWhitespace() {
+        val result = RequestValidation.validateSearchQuery("  kotlin  ")
+        assertEquals("kotlin", result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateSearchQueryRejectsBlank() {
+        val result = RequestValidation.validateSearchQuery("")
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun testValidateSearchQueryRejectsWhitespaceOnly() {
         val result = RequestValidation.validateSearchQuery("   ")
         assertTrue(result.isFailure)
     }
 
     @Test
-    fun testOverlongSearchQueryIsRejected() {
-        val longQuery = "a".repeat(501)
-        val result = RequestValidation.validateSearchQuery(longQuery)
+    fun testValidateSearchQueryRejectsTooLong() {
+        val result = RequestValidation.validateSearchQuery("a".repeat(501))
         assertTrue(result.isFailure)
     }
 
     @Test
-    fun testValidTagIsAccepted() {
-        val result = RequestValidation.validateTag("kotlin")
+    fun testValidateSearchQueryAcceptsMaxLength() {
+        val result = RequestValidation.validateSearchQuery("a".repeat(500))
         assertTrue(result.isSuccess)
-        assertEquals("kotlin", result.getOrThrow())
     }
 
     @Test
-    fun testInvalidTagIsRejected() {
-        val result = RequestValidation.validateTag("<script>")
-        assertTrue(result.isFailure)
+    fun testValidateAutocompleteLimitAcceptsValid() {
+        val result = RequestValidation.validateAutocompleteLimit(10)
+        assertEquals(10, result.getOrThrow())
     }
 
     @Test
-    fun testValidCategoryIsAccepted() {
-        val result = RequestValidation.validateCategory("technology")
-        assertTrue(result.isSuccess)
-        assertEquals("technology", result.getOrThrow())
+    fun testValidateAutocompleteLimitClampsBelowMinimum() {
+        val result = RequestValidation.validateAutocompleteLimit(0)
+        assertEquals(1, result.getOrThrow())
     }
 
     @Test
-    fun testMonthOutsideRangeIsRejected() {
-        val tooLow = RequestValidation.validateMonth(0)
-        assertTrue(tooLow.isFailure)
-
-        val tooHigh = RequestValidation.validateMonth(13)
-        assertTrue(tooHigh.isFailure)
+    fun testValidateAutocompleteLimitClampsAboveMaximum() {
+        val result = RequestValidation.validateAutocompleteLimit(100)
+        assertEquals(50, result.getOrThrow())
     }
 
     @Test
-    fun testValidMonthIsAccepted() {
-        val result = RequestValidation.validateMonth(6)
-        assertTrue(result.isSuccess)
-        assertEquals(6, result.getOrThrow())
+    fun testValidateAutocompleteLimitAcceptsMinimum() {
+        val result = RequestValidation.validateAutocompleteLimit(1)
+        assertEquals(1, result.getOrThrow())
     }
 
     @Test
-    fun testYearOutsideRangeIsRejected() {
-        val tooLow = RequestValidation.validateYear(1800)
-        assertTrue(tooLow.isFailure)
-
-        val tooHigh = RequestValidation.validateYear(4000)
-        assertTrue(tooHigh.isFailure)
+    fun testValidateAutocompleteLimitAcceptsMaximum() {
+        val result = RequestValidation.validateAutocompleteLimit(50)
+        assertEquals(50, result.getOrThrow())
     }
 
     @Test
-    fun testValidYearIsAccepted() {
-        val result = RequestValidation.validateYear(2024)
-        assertTrue(result.isSuccess)
-        assertEquals(2024, result.getOrThrow())
+    fun testValidateMaxResultsAcceptsValid() {
+        val result = RequestValidation.validateMaxResults(25)
+        assertEquals(25, result.getOrThrow())
     }
 
     @Test
-    fun testValidAuthorIdIsAccepted() {
-        val result = RequestValidation.validateAuthorId("john-doe")
-        assertTrue(result.isSuccess)
-        assertEquals("john-doe", result.getOrThrow())
+    fun testValidateMaxResultsClampsBelowMinimum() {
+        val result = RequestValidation.validateMaxResults(0)
+        assertEquals(1, result.getOrThrow())
     }
 
     @Test
-    fun testMaxResultsIsClamped() {
-        val tooLow = RequestValidation.validateMaxResults(-1)
-        assertTrue(tooLow.isSuccess)
-        assertEquals(1, tooLow.getOrThrow())
+    fun testValidateMaxResultsClampsAboveMaximum() {
+        val result = RequestValidation.validateMaxResults(200)
+        assertEquals(100, result.getOrThrow())
+    }
 
-        val tooHigh = RequestValidation.validateMaxResults(500)
-        assertTrue(tooHigh.isSuccess)
-        assertEquals(100, tooHigh.getOrThrow())
+    @Test
+    fun testValidateMaxResultsAcceptsMinimum() {
+        val result = RequestValidation.validateMaxResults(1)
+        assertEquals(1, result.getOrThrow())
+    }
+
+    @Test
+    fun testValidateMaxResultsAcceptsMaximum() {
+        val result = RequestValidation.validateMaxResults(100)
+        assertEquals(100, result.getOrThrow())
     }
 }
