@@ -99,7 +99,7 @@ class FragmentsEngine(
 
     @Volatile private var cachedFeedOutput: FeedOutput? = null
 
-    @Volatile private var feedContentSnapshot: List<Fragment>? = null
+    @Volatile private var feedContentHash: Int = 0
 
     private val allRepositories: List<FragmentReadRepository> =
         listOf(staticEngine.getRepository(), blogEngine.getRepository()) + additionalRepositories
@@ -301,8 +301,9 @@ class FragmentsEngine(
 
     suspend fun generateAllFeeds(): FeedOutput {
         val fragments = collectResolvedFragments()
+        val currentHash = fragments.hashCode()
         val cached = cachedFeedOutput
-        if (cached != null && feedContentSnapshot === fragments) return cached
+        if (cached != null && feedContentHash == currentHash) return cached
 
         val rssXml =
             rssGenerator.generateFeed(
@@ -323,7 +324,7 @@ class FragmentsEngine(
             )
         val output = FeedOutput(rssXml, sitemapXml, llmsTxt)
         cachedFeedOutput = output
-        feedContentSnapshot = fragments
+        feedContentHash = currentHash
         return output
     }
 
