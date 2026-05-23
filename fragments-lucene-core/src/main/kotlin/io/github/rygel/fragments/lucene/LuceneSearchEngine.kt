@@ -75,6 +75,11 @@ class LuceneSearchEngine(
 ) {
     constructor(repository: FragmentReadRepository, indexPath: Path? = null) : this(listOf(repository), indexPath)
 
+    private data class IndexState(
+        val reader: org.apache.lucene.index.DirectoryReader?,
+        val slugToFragment: Map<String, Fragment>,
+    )
+
     companion object {
         private const val TITLE_BOOST = 2.0f
         private const val CONTENT_BOOST = 1.0f
@@ -94,9 +99,7 @@ class LuceneSearchEngine(
         } ?: org.apache.lucene.store
             .ByteBuffersDirectory()
 
-    @Volatile private var reader: org.apache.lucene.index.DirectoryReader? = null
-
-    @Volatile private var slugToFragment: Map<String, Fragment> = emptyMap()
+    @Volatile private var indexState: IndexState = IndexState(null, emptyMap())
     private val indexMutex = Mutex()
 
     @Volatile private var closed = false
@@ -138,23 +141,25 @@ class LuceneSearchEngine(
 
                 if (closed) return@withContext
 
-                reader = reader?.let {
-                    org.apache.lucene.index.DirectoryReader
-                        .openIfChanged(it) ?: it
-                }
-                    ?: org.apache.lucene.index.DirectoryReader
-                        .open(directory)
+                val currentReader = indexState.reader
+                val newReader =
+                    currentReader?.let {
+                        org.apache.lucene.index.DirectoryReader
+                            .openIfChanged(it) ?: it
+                    }
+                        ?: org.apache.lucene.index.DirectoryReader
+                            .open(directory)
 
-                slugToFragment = fragments.associateBy { it.slug }
+                indexState = IndexState(newReader, fragments.associateBy { it.slug })
             }
         }
 
     private fun requireReader(): org.apache.lucene.index.DirectoryReader =
-        reader ?: error("Search index not initialised — call index() first")
+        indexState.reader ?: error("Search index not initialised — call index() first")
 
     private inline fun <T> withSearcher(block: (IndexSearcher) -> List<T>): List<T> {
         if (closed) return emptyList()
-        val currentReader = reader ?: return emptyList()
+        val currentReader = indexState.reader ?: return emptyList()
         val searcher = IndexSearcher(currentReader)
         return block(searcher)
     }
@@ -175,7 +180,7 @@ class LuceneSearchEngine(
     suspend fun search(options: SearchOptions): List<SearchResult> =
         withContext(Dispatchers.IO) {
             if (closed) return@withContext emptyList()
-            val fragmentsBySlug = slugToFragment
+            val fragmentsBySlug = indexState.slugToFragment
             val query = buildQuery(options) ?: return@withContext emptyList()
 
             withSearcher { searcher ->
@@ -333,7 +338,7 @@ class LuceneSearchEngine(
     suspend fun searchByTag(tag: String): List<Fragment> =
         withContext(Dispatchers.IO) {
             if (closed) return@withContext emptyList()
-            val fragmentsBySlug = slugToFragment
+            val fragmentsBySlug = indexState.slugToFragment
 
             withSearcher { searcher ->
                 val query =
@@ -352,7 +357,7 @@ class LuceneSearchEngine(
     suspend fun searchByCategory(category: String): List<Fragment> =
         withContext(Dispatchers.IO) {
             if (closed) return@withContext emptyList()
-            val fragmentsBySlug = slugToFragment
+            val fragmentsBySlug = indexState.slugToFragment
 
             withSearcher { searcher ->
                 val query =
@@ -370,7 +375,7 @@ class LuceneSearchEngine(
 
     fun close() {
         closed = true
-        reader?.close()
+        indexState.reader?.close()
         analyzer.close()
         directory.close()
     }
