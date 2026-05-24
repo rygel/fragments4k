@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.6; }
+        nav a { margin-right: 15px; }
+        article { margin-bottom: 20px; padding: 15px; background: #f9f9f9; border-radius: 5px; }
+        .pagination { text-align: center; margin-top: 20px; }
+        .pagination a { margin: 0 10px; }
+    </style>
+</head>
+<body>
+    <nav>
+        {% for item in navigationMenu %}
+        <a href="{{ item.url }}">{{ item.label }}</a>
+        {% endfor %}
+    </nav>
+
+    <h1>Blog</h1>
+    {% for fragment in fragments %}
+    <article>
+        <h2><a href="/blog/{{ fragment.year }}/{{ fragment.month }}/{{ fragment.slug }}">{{ fragment.title }}</a></h2>
+        <p>{{ fragment.formattedDate }}{% if fragment.readingTime %} &middot; {{ fragment.readingTime.text }}{% endif %}</p>
+        <p>{{ fragment.contentPreview }}</p>
+    </article>
+    {% endfor %}
+
+    {% if totalPages > 1 %}
+    <div class="pagination">
+        {% if pagination.hasPrevious %}
+        <a href="{{ pagination.previousUrl }}">&larr; Previous</a>
+        {% endif %}
+        <span>{{ pagination.text }}</span>
+        {% if pagination.hasNext %}
+        <a href="{{ pagination.nextUrl }}">Next &rarr;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</body>
+</html>

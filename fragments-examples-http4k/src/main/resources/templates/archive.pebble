@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archive{% if month %}: {{ month }}/{{ year }}{% else %}: {{ year }}{% endif %}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.6; }
+        nav a { margin-right: 15px; }
+        article { margin-bottom: 15px; padding: 10px; background: #f9f9f9; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <nav>
+        {% for item in navigationMenu %}
+        <a href="{{ item.url }}">{{ item.label }}</a>
+        {% endfor %}
+    </nav>
+
+    <h1>Archive{% if month %}: {{ month }}/{{ year }}{% else %}: {{ year }}{% endif %}</h1>
+    <p>{{ fragments.size }} post{{ fragments.size != 1 ? 's' }}</p>
+
+    {% for fragment in fragments %}
+    <article>
+        <h2><a href="/blog/{{ fragment.year }}/{{ fragment.month }}/{{ fragment.slug }}">{{ fragment.title }}</a></h2>
+        <p>{{ fragment.formattedDate }}</p>
+    </article>
+    {% endfor %}
+
+    <p><a href="/blog">&larr; Back to blog</a></p>
+</body>
+</html>

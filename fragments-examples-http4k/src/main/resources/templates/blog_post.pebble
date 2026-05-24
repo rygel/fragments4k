@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ viewModel.title }}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.6; }
+        nav a { margin-right: 15px; }
+        .meta { color: #666; margin-bottom: 20px; }
+        .tag { background: #007bff; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.85em; }
+        .category { background: #6c757d; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.85em; }
+    </style>
+</head>
+<body>
+    <nav>
+        {% for item in navigationMenu %}
+        <a href="{{ item.url }}">{{ item.label }}</a>
+        {% endfor %}
+    </nav>
+
+    <article>
+        <h1>{{ viewModel.title }}</h1>
+        <div class="meta">
+            {{ viewModel.formattedDate }}
+            {% if viewModel.readingTime %} &middot; {{ viewModel.readingTime.text }}{% endif %}
+            {% if viewModel.author %} &middot; {{ viewModel.author }}{% endif %}
+            <br>
+            {% for tag in viewModel.tags %}
+            <span class="tag">{{ tag }}</span>
+            {% endfor %}
+            {% for category in viewModel.categories %}
+            <span class="category">{{ category }}</span>
+            {% endfor %}
+        </div>
+        <div>{{ viewModel.content }}</div>
+    </article>
+
+    <p><a href="/blog">&larr; Back to blog</a></p>
+</body>
+</html>

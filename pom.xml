@@ -105,6 +105,7 @@
         <module>fragments-bom</module>
         <module>demo-spring-boot</module>
         <module>demo-http4k</module>
+        <module>fragments-examples-http4k</module>
         <module>demo-javalin</module>
         <module>demo-quarkus</module>
         <module>demo-micronaut</module>
