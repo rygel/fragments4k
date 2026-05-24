@@ -261,6 +261,63 @@ class FragmentsHttp4kAdapterTest {
         }
 
         @Test
+        fun blogAuthorReturns200() {
+            repo.addFragment(createTestFragment("author-post", "Post", isBlog = true))
+            assertThat(handler(Request(Method.GET, "/blog/author/john")), hasStatus(Status.OK))
+        }
+
+        @Test
+        fun archiveYearReturns200() {
+            repo.addFragment(
+                createTestFragment(
+                    "archive-post",
+                    "Archive Post",
+                    isBlog = true,
+                    date = LocalDateTime.of(2024, 6, 1, 0, 0),
+                ),
+            )
+            assertThat(handler(Request(Method.GET, "/blog/archive/2024")), hasStatus(Status.OK))
+        }
+
+        @Test
+        fun archiveYearMonthReturns200() {
+            repo.addFragment(
+                createTestFragment(
+                    "archive-post",
+                    "Archive Post",
+                    isBlog = true,
+                    date = LocalDateTime.of(2024, 6, 1, 0, 0),
+                ),
+            )
+            assertThat(handler(Request(Method.GET, "/blog/archive/2024/06")), hasStatus(Status.OK))
+        }
+
+        @Test
+        fun relatedPostsReturns200WhenFound() {
+            val date = LocalDateTime.of(2024, 1, 15, 10, 0)
+            repo.addFragment(createTestFragment("test-post", "Test Post", isBlog = true, date = date))
+            repo.addFragment(createTestFragment("other-post", "Other Post", isBlog = true, tags = listOf("kotlin")))
+            assertThat(handler(Request(Method.GET, "/blog/2024/01/test-post/related")), hasStatus(Status.OK))
+        }
+
+        @Test
+        fun relatedPostsReturns204WhenNone() {
+            assertThat(handler(Request(Method.GET, "/blog/2024/01/missing/related")), hasStatus(Status.NO_CONTENT))
+        }
+
+        @Test
+        fun searchReturns200() {
+            assertThat(handler(Request(Method.GET, "/search?q=test")), hasStatus(Status.OK))
+        }
+
+        @Test
+        fun feedXmlReturns200() {
+            val response = handler(Request(Method.GET, "/feed.xml"))
+            assertThat(response, hasStatus(Status.OK))
+            assertThat(response, hasHeader("Content-Type", "application/rss+xml; charset=utf-8"))
+        }
+
+        @Test
         fun securityHeadersAreSetOnAllRoutes() {
             val routes = listOf("/", "/blog", "/rss.xml", "/sitemap.xml", "/robots.txt", "/llms.txt")
             for (path in routes) {

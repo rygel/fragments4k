@@ -119,38 +119,6 @@ fun RoutesConfig.fragmentsRoutes(
         }
     }
 
-    get("/blog/{year}/{month}/{slug}") { ctx ->
-        val year = ctx.pathParam("year")
-        val month = ctx.pathParam("month")
-        val slug = ctx.pathParam("slug")
-        ctx.handleAsync {
-            val fragment = engine.getBlogPost(year, month, slug)
-            if (fragment != null) {
-                val viewModel = engine.createContentViewModel(fragment, isHtmxRequest(ctx))
-                render(ctx, fragment.template, viewModel)
-            } else {
-                ctx
-                    .status(404)
-                    .contentType(ContentType.JSON)
-                    .result(toJson(ErrorResponse.notFound("Post not found")).toString())
-            }
-        }
-    }
-
-    get("/blog/{year}/{month}/{slug}/related") { ctx ->
-        val year = ctx.pathParam("year")
-        val month = ctx.pathParam("month")
-        val slug = ctx.pathParam("slug")
-        ctx.handleAsync {
-            val html = engine.getRelatedPostsFragment(year, month, slug)
-            if (html != null) {
-                ctx.html(html)
-            } else {
-                ctx.status(204)
-            }
-        }
-    }
-
     get("/blog/tag/{tag}") { ctx ->
         val tag = ctx.pathParam("tag")
         val page = ctx.queryParam("page")?.toIntOrNull() ?: 1
@@ -202,6 +170,38 @@ fun RoutesConfig.fragmentsRoutes(
             val fragments = engine.getByYearMonth(yearInt, monthInt)
             val viewModel = engine.createArchiveViewModel("year-month", year, month, fragments, isHtmxRequest(ctx), yearInt, monthInt)
             render(ctx, FragmentTemplates.ARCHIVE, viewModel)
+        }
+    }
+
+    get("/blog/{year}/{month}/{slug}") { ctx ->
+        val year = ctx.pathParam("year")
+        val month = ctx.pathParam("month")
+        val slug = ctx.pathParam("slug")
+        ctx.handleAsync {
+            val fragment = engine.getBlogPost(year, month, slug)
+            if (fragment != null) {
+                val viewModel = engine.createContentViewModel(fragment, isHtmxRequest(ctx))
+                render(ctx, fragment.template, viewModel)
+            } else {
+                ctx
+                    .status(404)
+                    .contentType(ContentType.JSON)
+                    .result(toJson(ErrorResponse.notFound("Post not found")).toString())
+            }
+        }
+    }
+
+    get("/blog/{year}/{month}/{slug}/related") { ctx ->
+        val year = ctx.pathParam("year")
+        val month = ctx.pathParam("month")
+        val slug = ctx.pathParam("slug")
+        ctx.handleAsync {
+            val html = engine.getRelatedPostsFragment(year, month, slug)
+            if (html != null) {
+                ctx.html(html)
+            } else {
+                ctx.status(204)
+            }
         }
     }
 
