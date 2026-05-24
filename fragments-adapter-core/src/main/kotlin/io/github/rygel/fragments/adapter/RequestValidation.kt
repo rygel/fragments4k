@@ -1,10 +1,11 @@
 package io.github.rygel.fragments.adapter
 
 import io.github.rygel.fragments.FragmentError
+import io.github.rygel.fragments.PathSafety
 
 object RequestValidation {
-    private val SLUG_PATTERN = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
-    private const val SLUG_MAX_LENGTH = 128
+    private val SLUG_PATTERN = PathSafety.SLUG_PATTERN
+    private const val SLUG_MAX_LENGTH = PathSafety.SLUG_MAX_LENGTH
     private const val QUERY_MAX_LENGTH = 500
     private const val PAGE_MIN = 1
     private const val PAGE_MAX = 10000

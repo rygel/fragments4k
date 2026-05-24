@@ -138,6 +138,7 @@ class FragmentViewModelTest {
         preview: String = "Preview",
         htmlContent: String = "Content",
         tags: List<String> = emptyList(),
+        template: String = "blog_post",
     ): Fragment =
         Fragment(
             title = "Test",
@@ -150,5 +151,6 @@ class FragmentViewModelTest {
             frontMatter = emptyMap(),
             resolvedUrl = resolvedUrl,
             tags = tags,
+            template = template,
         )
 }

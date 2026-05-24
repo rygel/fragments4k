@@ -243,20 +243,16 @@ data class FragmentViewModel(
 
         val scoredFragments =
             allFragments
-                .filter { it.slug != fragment.slug && it.visible }
+                .filter { it.slug != fragment.slug && it.visible && it.template in FragmentTemplates.BLOG_TEMPLATES }
                 .map { other ->
                     var score = 0.0
 
                     tags.forEach { tag ->
-                        if (other.tags.contains(tag)) score += 2.0
+                        if (other.tags.any { it.equals(tag, ignoreCase = true) }) score += 2.0
                     }
 
                     categories.forEach { category ->
-                        if (other.categories.contains(category)) score += 1.5
-                    }
-
-                    if (fragment.template in FragmentTemplates.BLOG_TEMPLATES && other.template in FragmentTemplates.BLOG_TEMPLATES) {
-                        score += 0.5
+                        if (other.categories.any { it.equals(category, ignoreCase = true) }) score += 1.5
                     }
 
                     other to score

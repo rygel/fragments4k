@@ -38,7 +38,7 @@ data class Page<T>(
             val endIndex = minOf(startIndex + pageSize, totalItems)
 
             return Page(
-                items = items.subList(startIndex, endIndex),
+                items = items.subList(startIndex, endIndex).toList(),
                 currentPage = clampedPage,
                 pageSize = pageSize,
                 totalItems = totalItems,

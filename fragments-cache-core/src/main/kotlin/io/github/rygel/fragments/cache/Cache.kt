@@ -1,6 +1,7 @@
 package io.github.rygel.fragments.cache
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
@@ -292,9 +293,15 @@ class InMemoryCache<K, V>(
         logger.debug("Cache statistics reset")
     }
 
-    override fun size(): Long = synchronized(store) { store.size.toLong() }
+    override fun size(): Long =
+        runBlocking {
+            mutex.withLock { store.size.toLong() }
+        }
 
-    override fun getKeys(): Set<K> = synchronized(store) { store.keys.toSet() }
+    override fun getKeys(): Set<K> =
+        runBlocking {
+            mutex.withLock { store.keys.toSet() }
+        }
 
     override suspend fun containsKey(key: K): Boolean =
         mutex.withLock {
