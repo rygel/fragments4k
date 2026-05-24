@@ -5,11 +5,14 @@ import io.github.rygel.fragments.FragmentRepository
 import io.github.rygel.fragments.FragmentStatus
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
@@ -17,6 +20,9 @@ import java.time.ZoneOffset
 class LuceneSearchEngineTest {
     private lateinit var repo: SimpleTestRepository
     private lateinit var engine: LuceneSearchEngine
+
+    @TempDir
+    lateinit var tempDir: Path
 
     @BeforeEach
     fun setUp() =
@@ -385,6 +391,269 @@ class LuceneSearchEngineTest {
             engine3.close()
         }
 
+    // ── Edge cases: phrase, fuzzy, re-index, FSDirectory, autocomplete category ──
+
+    @Test
+    fun testPhraseSearchWithEmptyTermsReturnsEmpty() =
+        runTest {
+            val results =
+                engine.search(
+                    SearchOptions(query = "   ", phraseSearch = true),
+                )
+            assertTrue(results.isEmpty(), "Blank phrase query should return empty results")
+        }
+
+    @Test
+    fun testPhraseSearchWithSingleTerm() =
+        runTest {
+            val results =
+                engine.search(
+                    SearchOptions(query = "kotlin", phraseSearch = true),
+                )
+            assertTrue(
+                results.any { it.fragment.slug == "kotlin-guide" },
+                "Single-term phrase should match kotlin-guide",
+            )
+        }
+
+    @Test
+    fun testFuzzySearchWithZeroThresholdAllowsMaxEdits() =
+        runTest {
+            val results =
+                engine.search(
+                    SearchOptions(query = "kxtlin", fuzzySearch = true, fuzzyThreshold = 0.0f),
+                )
+            assertTrue(
+                results.isNotEmpty(),
+                "Fuzzy search with threshold 0.0 should tolerate 2 edits and find kotlin content",
+            )
+        }
+
+    @Test
+    fun testFuzzySearchWithHighThresholdRequiresExactMatch() =
+        runTest {
+            val results =
+                engine.search(
+                    SearchOptions(query = "kotlin", fuzzySearch = true, fuzzyThreshold = 1.0f),
+                )
+            assertTrue(
+                results.any { it.fragment.slug == "kotlin-guide" },
+                "Exact spelling with threshold 1.0 should still match",
+            )
+        }
+
+    @Test
+    fun testFuzzySearchWithHighThresholdRejectsTypos() =
+        runTest {
+            val results =
+                engine.search(
+                    SearchOptions(query = "kxtlin", fuzzySearch = true, fuzzyThreshold = 1.0f),
+                )
+            assertTrue(
+                results.none { it.fragment.slug == "kotlin-guide" },
+                "Typo with threshold 1.0 (0 edits allowed) should not match",
+            )
+        }
+
+    @Test
+    fun testReIndexUpdatesSearchResults() =
+        runTest {
+            val resultsBefore = engine.search("baking")
+            assertTrue(
+                resultsBefore.isEmpty(),
+                "No baking content before re-index",
+            )
+
+            repo.addAll(
+                listOf(
+                    fragment(
+                        slug = "baking-101",
+                        title = "Baking 101",
+                        htmlContent = "Learn the basics of baking bread and cakes.",
+                    ),
+                ),
+            )
+            engine.index()
+
+            val resultsAfter = engine.search("baking")
+            assertTrue(
+                resultsAfter.any { it.fragment.slug == "baking-101" },
+                "baking-101 should appear after re-index",
+            )
+        }
+
+    @Test
+    fun testReIndexReplacesOldContent() =
+        runTest {
+            val resultsBefore = engine.search("Kotlin")
+            assertTrue(
+                resultsBefore.any { it.fragment.slug == "kotlin-guide" },
+                "kotlin-guide should exist before re-index",
+            )
+
+            repo.clear()
+            repo.addAll(
+                listOf(
+                    fragment(
+                        slug = "rust-guide",
+                        title = "Rust Programming Guide",
+                        htmlContent = "Rust is a systems programming language.",
+                    ),
+                ),
+            )
+            engine.index()
+
+            val resultsAfter = engine.search("Kotlin")
+            assertTrue(
+                resultsAfter.none { it.fragment.slug == "kotlin-guide" },
+                "kotlin-guide should be gone after re-index with cleared repo",
+            )
+            assertTrue(
+                engine.search("Rust").any { it.fragment.slug == "rust-guide" },
+                "rust-guide should appear after re-index",
+            )
+        }
+
+    @Test
+    fun testSearchByTagReflectsReIndex() =
+        runTest {
+            val resultsBefore = engine.searchByTag("rust")
+            assertTrue(resultsBefore.isEmpty())
+
+            repo.addAll(
+                listOf(
+                    fragment(slug = "rust-post", title = "Rust Post", htmlContent = "Rust content", tags = listOf("rust")),
+                ),
+            )
+            engine.index()
+
+            val resultsAfter = engine.searchByTag("rust")
+            assertTrue(
+                resultsAfter.any { it.slug == "rust-post" },
+                "Tag search should reflect re-indexed content",
+            )
+        }
+
+    @Test
+    fun testSearchByCategoryReflectsReIndex() =
+        runTest {
+            val resultsBefore = engine.searchByCategory("finance")
+            assertTrue(resultsBefore.isEmpty())
+
+            repo.addAll(
+                listOf(
+                    fragment(
+                        slug = "finance-post",
+                        title = "Finance Post",
+                        htmlContent = "Money matters",
+                        categories = listOf("finance"),
+                    ),
+                ),
+            )
+            engine.index()
+
+            val resultsAfter = engine.searchByCategory("finance")
+            assertTrue(
+                resultsAfter.any { it.slug == "finance-post" },
+                "Category search should reflect re-indexed content",
+            )
+        }
+
+    @Test
+    fun testAutocompleteReturnsCategorySuggestions() =
+        runTest {
+            val repo2 = SimpleTestRepository()
+            repo2.addAll(
+                listOf(
+                    fragment(
+                        slug = "recipe-index",
+                        title = "Recipe Index",
+                        htmlContent = "All recipes in one place.",
+                        tags = listOf("food"),
+                        categories = listOf("recipes", "index"),
+                    ),
+                ),
+            )
+            val engine2 = LuceneSearchEngine(repo2)
+            engine2.index()
+
+            val suggestions = engine2.autocomplete("rec", limit = 10)
+            assertTrue(
+                suggestions.any {
+                    it.type == SearchSuggestion.SuggestionType.CATEGORY && it.text == "recipes"
+                },
+                "Autocomplete for 'rec' should return 'recipes' category suggestion from Recipe Index, got: $suggestions",
+            )
+
+            engine2.close()
+        }
+
+    @Test
+    fun testFSDirectoryIndexWorksOnDisk() =
+        runTest {
+            val fsEngine = LuceneSearchEngine(repo, indexPath = tempDir.resolve("lucene-fs-test"))
+            fsEngine.index()
+
+            val results = fsEngine.search("Kotlin")
+            assertTrue(
+                results.any { it.fragment.slug == "kotlin-guide" },
+                "FSDirectory search should find kotlin-guide",
+            )
+
+            val suggestions = fsEngine.autocomplete("Kot", limit = 10)
+            assertTrue(
+                suggestions.any { it.text == "Kotlin Programming Guide" },
+                "FSDirectory autocomplete should work",
+            )
+
+            fsEngine.close()
+        }
+
+    @Test
+    fun testFSDirectoryReIndexUpdatesOnDisk() =
+        runTest {
+            val fsEngine = LuceneSearchEngine(repo, indexPath = tempDir.resolve("lucene-fs-reindex"))
+            fsEngine.index()
+
+            assertTrue(fsEngine.search("baking").isEmpty())
+
+            repo.addAll(
+                listOf(
+                    fragment(slug = "baking-post", title = "Baking Post", htmlContent = "Baking content"),
+                ),
+            )
+            fsEngine.index()
+
+            val results = fsEngine.search("baking")
+            assertTrue(
+                results.any { it.fragment.slug == "baking-post" },
+                "FSDirectory re-index should update search results",
+            )
+
+            fsEngine.close()
+        }
+
+    @Test
+    fun testFSDirectoryTagAndCategorySearch() =
+        runTest {
+            val fsEngine = LuceneSearchEngine(repo, indexPath = tempDir.resolve("lucene-fs-tagcat"))
+            fsEngine.index()
+
+            val tagResults = fsEngine.searchByTag("kotlin")
+            assertTrue(
+                tagResults.any { it.slug == "kotlin-guide" },
+                "FSDirectory tag search should work",
+            )
+
+            val catResults = fsEngine.searchByCategory("recipes")
+            assertTrue(
+                catResults.any { it.slug == "cooking-basics" },
+                "FSDirectory category search should work",
+            )
+
+            fsEngine.close()
+        }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun testFragments() =
@@ -452,6 +721,10 @@ class LuceneSearchEngineTest {
 
         fun addAll(list: List<Fragment>) {
             fragments.addAll(list)
+        }
+
+        fun clear() {
+            fragments.clear()
         }
 
         override suspend fun getAll(): List<Fragment> = fragments.toList()
