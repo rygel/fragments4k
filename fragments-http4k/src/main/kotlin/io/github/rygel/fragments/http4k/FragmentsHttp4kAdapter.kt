@@ -68,7 +68,7 @@ class FragmentsHttp4kAdapter(
                     response
                 }
             }
-        return errorFilter.then(securityFilter).then(
+        return securityFilter.then(errorFilter).then(
             routes(
                 "/" bind GET to { request -> handleHome(request) },
                 "/page/{slug}" bind GET to { request -> handlePage(request) },

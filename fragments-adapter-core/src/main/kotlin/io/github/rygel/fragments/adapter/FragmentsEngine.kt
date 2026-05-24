@@ -90,7 +90,7 @@ class FragmentsEngine(
 
     init {
         if (siteUrl == "http://localhost:8080") {
-            logger.warn(
+            logger.debug(
                 "FragmentsEngine is using the default siteUrl 'http://localhost:8080'. " +
                     "Set siteUrl to your production URL for correct sitemap, RSS, and canonical URLs.",
             )
@@ -150,7 +150,8 @@ class FragmentsEngine(
         month: String,
         slug: String,
     ): String? {
-        val post = blogEngine.getPost(year, month, slug) ?: return null
+        val validatedSlug = RequestValidation.validateSlug(slug).getOrThrow()
+        val post = blogEngine.getPost(year, month, validatedSlug) ?: return null
         val allPosts = blogEngine.getAllPosts()
         val fragmentVm =
             FragmentViewModel(
