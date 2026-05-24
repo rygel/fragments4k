@@ -16,6 +16,10 @@ class InMemoryFragmentRepository : FragmentRepository {
         fragments.add(fragment)
     }
 
+    fun removeFragment(slug: String) {
+        fragments.removeAll { it.slug == slug }
+    }
+
     override suspend fun getAll(): List<Fragment> = fragments
 
     override suspend fun getAllVisible(): List<Fragment> {
