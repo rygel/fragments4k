@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ siteTitle|default('Fragments4k') }}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.6; }
+        nav a { margin-right: 15px; }
+        article { margin-bottom: 20px; padding: 15px; background: #f9f9f9; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <nav>
+        {% for item in navigationMenu %}
+        <a href="{{ item.url }}">{{ item.label }}</a>
+        {% endfor %}
+    </nav>
+
+    <h1>Home</h1>
+    {% for fragment in fragments %}
+    <article>
+        <h2>{{ fragment.title }}</h2>
+        <p>{{ fragment.contentPreview }}</p>
+        {% if fragment.template == 'blog' or fragment.template == 'blog_post' %}
+        <a href="/blog/{{ fragment.year }}/{{ fragment.month }}/{{ fragment.slug }}">Read more</a>
+        {% else %}
+        <a href="/page/{{ fragment.slug }}">Read more</a>
+        {% endif %}
+    </article>
+    {% endfor %}
+</body>
+</html>
