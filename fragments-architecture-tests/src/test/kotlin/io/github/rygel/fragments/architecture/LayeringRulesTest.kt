@@ -36,6 +36,8 @@ class LayeringRulesTest {
             .and()
             .areNotAnonymousClasses()
             .and()
+            .doNotHaveSimpleName("AbstractFragmentRepository")
+            .and()
             .doNotHaveSimpleName("FileSystemFragmentRepository")
             .and()
             .doNotHaveSimpleName("FileSystemAuthorRepository")

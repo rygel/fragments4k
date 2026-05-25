@@ -6,76 +6,8 @@ import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
 import java.time.LocalDateTime
-import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * File-system backed implementation of [FragmentRepository].
- *
- * On first access, all Markdown files under [basePath] (including subdirectories)
- * are parsed and cached in memory. The cache is invalidated by calling [reload]
- * (e.g. from [io.github.rygel.fragments.livereload.LiveReloadManager]).
- * Status-mutating operations (publish, archive, etc.) write changes back to the
- * source `.md` file immediately and update the in-memory cache entry.
- *
- * File format: standard Markdown with a YAML front matter block delimited by `---`.
- * Any front matter field not explicitly mapped to a [Fragment] property is retained
- * in [Fragment.frontMatter] and accessible from templates.
- *
- * @param basePath Absolute path to the directory containing the Markdown content files.
- * @param baseUrl URL prefix for all fragments in this repository (e.g. `/projects`).
- *   Combined with each fragment's slug it forms the canonical URL. Leave empty for
- *   repositories whose fragments are routed individually (e.g. `/about`).
- * @param urlBuilder Optional factory that computes the canonical URL for each fragment
- *   after it is parsed, overriding the default `baseUrl/slug` scheme. Use this when
- *   you need date-based or hierarchical paths. Return a **relative path starting with
- *   `/`** — the result is stored in [Fragment.resolvedUrl] and returned by
- *   [Fragment.url]. When non-null, `urlBuilder` takes precedence over `baseUrl`.
- *
- *   **Important:** The URL returned by [Fragment.url] is used by
- *   [io.github.rygel.fragments.sitemap.SitemapGenerator],
- *   [io.github.rygel.fragments.LlmsTxtGenerator], and
- *   [io.github.rygel.fragments.rss.RssGenerator] to build the absolute URLs in their
- *   output. If your HTTP routes differ from the default `baseUrl/slug` pattern (e.g.
- *   `/blog/{year}/{month}/{slug}` for blog posts, or `/about` instead of `/page/about`
- *   for static pages), you **must** provide a `urlBuilder` — otherwise generated
- *   sitemaps, RSS feeds, and llms.txt will contain URLs that don't match your routes.
- *
- *   Example — date-based blog URLs:
- *   ```kotlin
- *   FileSystemFragmentRepository(
- *       basePath = "/content/posts",
-*   urlBuilder = { fragment ->
- *       when (fragment.template) {
- *           "blog", "blog_post" -> {
- *               val date = fragment.date ?: return@FileSystemFragmentRepository "/${fragment.slug}"
- *               "/blog/${date.year}/%02d/${fragment.slug}".format(date.monthValue)
- *           }
- *           else -> "/page/${fragment.slug}"
- *       }
- *   },
- *   )
- *   ```
- *   Example — static pages at custom routes:
- *   ```kotlin
- *   FileSystemFragmentRepository(
- *       basePath = "/content/pages",
- *       urlBuilder = { fragment -> "/${fragment.slug}" },
- *   )
- *   ```
- * @param extension File extension to scan for; defaults to `.md`.
- * @param revisionRepository Storage backend for revision snapshots; defaults to a
- *   [FileSystemFragmentRevisionRepository] rooted at [basePath].
- * @param parser [MarkdownParser] instance used to convert `.md` files to [Fragment] objects.
- *   Override this to inject additional flexmark extensions (e.g. `ChatExtension` from
- *   `fragments-chat-core`):
- *   ```kotlin
- *   FileSystemFragmentRepository(
- *       basePath = "/content",
- *       parser = MarkdownParser(extraExtensions = listOf(ChatExtension.create())),
- *   )
- *   ```
- */
 class FileSystemFragmentRepository(
     private val basePath: String,
     val baseUrl: String = "",
@@ -84,7 +16,8 @@ class FileSystemFragmentRepository(
     private val revisionRepository: FragmentRevisionRepository = FileSystemFragmentRevisionRepository(basePath),
     private val parser: MarkdownParser = MarkdownParser(),
     private val fragmentParser: FragmentParser = FragmentParser(baseUrl, urlBuilder),
-) : FragmentRepository {
+) : AbstractFragmentRepository(),
+    FragmentRepository {
     private val logger = LoggerFactory.getLogger(FileSystemFragmentRepository::class.java)
     private val frontMatterWriter = FrontMatterWriter(parser)
 
@@ -92,71 +25,45 @@ class FileSystemFragmentRepository(
         File(basePath).canonicalPath
     }
 
-    @Volatile private var cachedFragments: List<Fragment> = emptyList()
+    @Volatile
+    private var cachedRelationships: MutableMap<String, ContentRelationships> = ConcurrentHashMap()
 
-    @Volatile private var lastLoaded: LocalDateTime = LocalDateTime.MIN
-
-    @Volatile private var cachedRelationships: MutableMap<String, ContentRelationships> = ConcurrentHashMap()
-
-    @Volatile private var indexes: FragmentIndexes = FragmentIndexes.EMPTY
-
-    override suspend fun getAll(): List<Fragment> =
-        withContext(Dispatchers.IO) {
-            loadFragments()
+    override fun loadRawFragments(): List<Fragment> {
+        val directory = File(basePath)
+        if (!directory.exists() || !directory.isDirectory) {
+            logger.warn("Fragment directory does not exist: $basePath")
+            return emptyList()
         }
 
-    override suspend fun getAllVisible(): List<Fragment> =
-        withContext(Dispatchers.IO) {
-            loadFragments()
-            indexes.allVisibleSorted
-        }
+        val files = safeWalk().toList()
 
-    override suspend fun getBySlug(slug: String): Fragment? =
-        withContext(Dispatchers.IO) {
-            loadFragments()
-            indexes.bySlug[slug] ?: indexes.bySlug["/$slug"]
-        }
+        return files
+            .mapNotNull { file ->
+                try {
+                    parseFragmentFile(file)
+                } catch (e: IOException) {
+                    logger.error("Error parsing fragment file: ${file.absolutePath}", e)
+                    null
+                }
+            }.sortedBy { it.order }
+    }
 
-    override suspend fun getByYearMonthAndSlug(
-        year: String,
-        month: String,
+    override fun afterReload() {
+        cachedRelationships.clear()
+    }
+
+    override suspend fun getRelationships(
         slug: String,
-    ): Fragment? =
+        config: io.github.rygel.fragments.RelationshipConfig,
+    ): ContentRelationships? =
         withContext(Dispatchers.IO) {
-            loadFragments()
-            val yearInt = year.toIntOrNull() ?: return@withContext null
-            val monthInt = month.toIntOrNull() ?: return@withContext null
-            indexes.byYearMonth[Pair(yearInt, monthInt)]?.find { it.slug == slug }
-        }
-
-    override suspend fun getByTag(tag: String): List<Fragment> =
-        withContext(Dispatchers.IO) {
-            loadFragments()
-            indexes.byTag[tag.lowercase()] ?: emptyList()
-        }
-
-    override suspend fun getByCategory(category: String): List<Fragment> =
-        withContext(Dispatchers.IO) {
-            loadFragments()
-            indexes.byCategory[category.lowercase()] ?: emptyList()
-        }
-
-    override suspend fun getByStatus(status: FragmentStatus): List<Fragment> =
-        withContext(Dispatchers.IO) {
-            loadFragments()
-            indexes.byStatus[status] ?: emptyList()
-        }
-
-    override suspend fun getByAuthor(authorId: String): List<Fragment> =
-        withContext(Dispatchers.IO) {
-            loadFragments()
-            indexes.byAuthor[authorId] ?: emptyList()
-        }
-
-    override suspend fun getByAuthors(authorIds: List<String>): List<Fragment> =
-        withContext(Dispatchers.IO) {
-            loadFragments()
-            authorIds.flatMap { indexes.byAuthor[it] ?: emptyList() }.distinctBy { it.slug }
+            cachedRelationships[slug] ?: run {
+                val result = super.getRelationships(slug, config)
+                if (result != null) {
+                    cachedRelationships[slug] = result
+                }
+                result
+            }
         }
 
     override suspend fun updateFragmentStatus(
@@ -195,11 +102,6 @@ class FileSystemFragmentRepository(
             }
         }
 
-    /**
-     * Serializes a [StatusChangeHistory] list to the YAML-friendly map structure written
-     * into front matter. Centralised here so [updateFragmentStatus] and [scheduleMultiple]
-     * share the same format.
-     */
     private fun serializeStatusHistory(history: List<StatusChangeHistory>): List<Map<String, Any?>> =
         history.map { entry ->
             mapOf(
@@ -210,16 +112,6 @@ class FileSystemFragmentRepository(
                 "reason" to entry.reason,
             )
         }
-
-    override suspend fun reload() {
-        withContext(Dispatchers.IO) {
-            val fragments = loadFragmentsFromDisk()
-            cachedFragments = fragments
-            indexes = FragmentIndexes.build(fragments)
-            cachedRelationships.clear()
-            lastLoaded = LocalDateTime.now(ZoneOffset.UTC)
-        }
-    }
 
     private fun getFragmentFile(slug: String): File? =
         safeWalk()
@@ -281,37 +173,6 @@ class FileSystemFragmentRepository(
             .filter { it.isFile }
             .filter { it.extension == extension.removePrefix(".") }
             .filter { isWithinBasePath(it) }
-
-    private fun loadFragments(): List<Fragment> =
-        if (cachedFragments.isEmpty() || lastLoaded.isEqual(LocalDateTime.MIN)) {
-            loadFragmentsFromDisk().also {
-                cachedFragments = it
-                indexes = FragmentIndexes.build(it)
-                lastLoaded = LocalDateTime.now(ZoneOffset.UTC)
-            }
-        } else {
-            cachedFragments
-        }
-
-    private fun loadFragmentsFromDisk(): List<Fragment> {
-        val directory = File(basePath)
-        if (!directory.exists() || !directory.isDirectory) {
-            logger.warn("Fragment directory does not exist: $basePath")
-            return emptyList()
-        }
-
-        val files = safeWalk().toList()
-
-        return files
-            .mapNotNull { file ->
-                try {
-                    parseFragmentFile(file)
-                } catch (e: IOException) {
-                    logger.error("Error parsing fragment file: ${file.absolutePath}", e)
-                    null
-                }
-            }.sortedBy { it.order }
-    }
 
     private fun parseFragmentFile(file: File): Fragment {
         if (file.length() > MAX_FILE_SIZE) {
@@ -383,17 +244,9 @@ class FileSystemFragmentRepository(
             }
         }
 
-    override suspend fun getScheduledFragmentsDueForPublication(threshold: LocalDateTime): List<Fragment> =
-        withContext(Dispatchers.IO) {
-            loadFragments()
-            (indexes.byStatus[FragmentStatus.SCHEDULED] ?: emptyList()).filter { fragment ->
-                fragment.publishDate != null && !fragment.publishDate.isAfter(threshold)
-            }
-        }
-
     override suspend fun publishScheduledFragments(threshold: LocalDateTime): List<Result<Fragment>> =
         withContext(Dispatchers.IO) {
-            loadFragments()
+            ensureLoaded()
             val dueFragments =
                 (indexes.byStatus[FragmentStatus.SCHEDULED] ?: emptyList()).filter { fragment ->
                     fragment.publishDate != null && !fragment.publishDate.isAfter(threshold)
@@ -445,17 +298,9 @@ class FileSystemFragmentRepository(
             }
         }
 
-    override suspend fun getFragmentsExpiringSoon(threshold: LocalDateTime): List<Fragment> =
-        withContext(Dispatchers.IO) {
-            loadFragments()
-            (indexes.byStatus[FragmentStatus.PUBLISHED] ?: emptyList()).filter { fragment ->
-                fragment.expiryDate != null && !fragment.expiryDate.isAfter(threshold)
-            }
-        }
-
     override suspend fun expireFragments(threshold: LocalDateTime): List<Result<Fragment>> =
         withContext(Dispatchers.IO) {
-            loadFragments()
+            ensureLoaded()
             val expiredFragments =
                 (indexes.byStatus[FragmentStatus.PUBLISHED] ?: emptyList()).filter { fragment ->
                     fragment.expiryDate != null && fragment.expiryDate.isBefore(threshold)
@@ -471,29 +316,6 @@ class FileSystemFragmentRepository(
                 )
             }
         }
-
-    override suspend fun getRelationships(
-        slug: String,
-        config: io.github.rygel.fragments.RelationshipConfig,
-    ): ContentRelationships? {
-        return withContext(Dispatchers.IO) {
-            cachedRelationships[slug] ?: run {
-                val currentFragment = getBySlug(slug) ?: return@withContext null
-                val allFragments =
-                    getAllVisible()
-                        .filter { it.slug != currentFragment.slug }
-
-                val relationships =
-                    ContentRelationshipGenerator.generateRelationships(
-                        currentFragment = currentFragment,
-                        allFragments = allFragments,
-                        config = config,
-                    )
-                cachedRelationships[slug] = relationships
-                relationships
-            }
-        }
-    }
 
     suspend fun createRevision(
         slug: String,
