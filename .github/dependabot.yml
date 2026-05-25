@@ -11,6 +11,8 @@ updates:
     ignore:
       - dependency-name: "org.jetbrains.kotlin:*"
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "io.micronaut:*"
+        versions: "[5.0.0,)"
     groups:
       maven-plugins:
         patterns:
@@ -23,6 +25,8 @@ updates:
           - "*"
         exclude-patterns:
           - "io.javalin:*"
+          - "io.micronaut:*"
+          - "io.micronaut.platform:*"
 
   - package-ecosystem: "github-actions"
     directory: "/"
