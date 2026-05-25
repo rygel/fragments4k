@@ -16,7 +16,8 @@ class FileSystemFragmentRepository(
     private val revisionRepository: FragmentRevisionRepository = FileSystemFragmentRevisionRepository(basePath),
     private val parser: MarkdownParser = MarkdownParser(),
     private val fragmentParser: FragmentParser = FragmentParser(baseUrl, urlBuilder),
-) : AbstractFragmentRepository(), FragmentRepository {
+) : AbstractFragmentRepository(),
+    FragmentRepository {
     private val logger = LoggerFactory.getLogger(FileSystemFragmentRepository::class.java)
     private val frontMatterWriter = FrontMatterWriter(parser)
 
@@ -54,8 +55,8 @@ class FileSystemFragmentRepository(
     override suspend fun getRelationships(
         slug: String,
         config: io.github.rygel.fragments.RelationshipConfig,
-    ): ContentRelationships? {
-        return withContext(Dispatchers.IO) {
+    ): ContentRelationships? =
+        withContext(Dispatchers.IO) {
             cachedRelationships[slug] ?: run {
                 val result = super.getRelationships(slug, config)
                 if (result != null) {
@@ -64,7 +65,6 @@ class FileSystemFragmentRepository(
                 result
             }
         }
-    }
 
     override suspend fun updateFragmentStatus(
         slug: String,

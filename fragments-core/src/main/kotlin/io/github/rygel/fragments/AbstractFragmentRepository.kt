@@ -5,7 +5,6 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
 abstract class AbstractFragmentRepository : FragmentReadRepository {
-
     @Volatile
     protected var cachedFragments: List<Fragment> = emptyList()
 
@@ -29,8 +28,7 @@ abstract class AbstractFragmentRepository : FragmentReadRepository {
         return cachedFragments
     }
 
-    override suspend fun getAll(): List<Fragment> =
-        withContext(Dispatchers.IO) { ensureLoaded() }
+    override suspend fun getAll(): List<Fragment> = withContext(Dispatchers.IO) { ensureLoaded() }
 
     override suspend fun getAllVisible(): List<Fragment> =
         withContext(Dispatchers.IO) {
