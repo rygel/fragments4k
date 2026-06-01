@@ -19,7 +19,7 @@
         <maven.deploy.skip>true</maven.deploy.skip>
         <maven.javadoc.skip>true</maven.javadoc.skip>
         <maven.source.skip>true</maven.source.skip>
-        <http4k.version>6.47.2.0</http4k.version>
+        <http4k.version>6.50.0.0</http4k.version>
     </properties>
 
     <dependencyManagement>
