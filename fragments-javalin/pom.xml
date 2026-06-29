@@ -15,7 +15,7 @@
 
     <properties>
         <javalin.version>7.2.2</javalin.version>
-        <jetty.version>12.1.9</jetty.version>
+        <jetty.version>12.1.10</jetty.version>
     </properties>
 
     <dependencyManagement>
