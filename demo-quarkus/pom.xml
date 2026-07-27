@@ -17,7 +17,7 @@
 
     <properties>
         <maven.deploy.skip>true</maven.deploy.skip>
-        <quarkus.version>3.35.4</quarkus.version>
+        <quarkus.version>3.37.4</quarkus.version>
     </properties>
 
     <dependencyManagement>
