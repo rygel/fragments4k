@@ -14,7 +14,7 @@
     <description>Micronaut web framework adapter</description>
 
     <properties>
-        <micronaut.version>4.10.11</micronaut.version>
+        <micronaut.version>5.0.2</micronaut.version>
     </properties>
 
     <dependencyManagement>

@@ -14,7 +14,7 @@
     <description>Quarkus web framework adapter</description>
 
     <properties>
-        <quarkus.version>3.35.4</quarkus.version>
+        <quarkus.version>3.38.2</quarkus.version>
     </properties>
 
     <dependencyManagement>
