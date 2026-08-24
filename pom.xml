@@ -45,19 +45,19 @@
 
         <flexmark.version>0.64.8</flexmark.version>
         <snakeyaml.version>2.6</snakeyaml.version>
-        <org-json.version>20260522</org-json.version>
+        <org-json.version>20260814</org-json.version>
         <slf4j.version>2.0.18</slf4j.version>
-        <logback.version>1.5.32</logback.version>
-        <lucene.version>10.4.0</lucene.version>
+        <logback.version>1.6.3</logback.version>
+        <lucene.version>10.5.1</lucene.version>
         <caffeine.version>3.2.4</caffeine.version>
-        <jsoup.version>1.22.2</jsoup.version>
+        <jsoup.version>1.23.1</jsoup.version>
 
-        <junit.version>6.1.0</junit.version>
-        <mockk.version>1.14.9</mockk.version>
-        <rest-assured.version>6.0.0</rest-assured.version>
+        <junit.version>6.1.3</junit.version>
+        <mockk.version>1.14.11</mockk.version>
+        <rest-assured.version>6.0.1</rest-assured.version>
         <ktlint.version>3.7.1</ktlint.version>
         <detekt.version>1.23.8</detekt.version>
-        <archunit.version>1.4.2</archunit.version>
+        <archunit.version>1.5.0</archunit.version>
         <surefire.excludedGroups>integration</surefire.excludedGroups>
         
         <!-- Performance benchmarking -->
@@ -76,7 +76,7 @@
         <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
         <dokka-maven-plugin.version>2.2.0</dokka-maven-plugin.version>
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
-        <central-publishing-plugin.version>0.10.0</central-publishing-plugin.version>
+        <central-publishing-plugin.version>0.11.0</central-publishing-plugin.version>
 
     </properties>
 
